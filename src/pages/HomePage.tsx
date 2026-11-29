@@ -312,7 +312,7 @@ export function HomePage() {
 
           <InstagramFeedGrid />
 
-          <p className="mt-4 text-center text-xs text-slate-400 font-mono">
+          <p className="mt-4 text-center text-xs text-slate-600 font-mono">
             Visualizza il feed live aprendo il profilo Instagram · Widget personalizzabile
           </p>
         </div>

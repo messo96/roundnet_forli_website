@@ -23,6 +23,17 @@
     scroll-padding-top: 5.5rem;
   }
 
+  /* WCAG 2.4.7: Focus visibile ad alto contrasto per navigazione da tastiera */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid #047857;
+    outline-offset: 2px;
+  }
+
   h1,
   h2,
   h3,
@@ -129,4 +140,19 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #10b981;
+}
+
+/* WCAG 2.3.3: Rispetta la preferenza di movimento ridotto */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

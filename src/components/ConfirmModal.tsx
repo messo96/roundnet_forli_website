@@ -37,6 +37,7 @@ export function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="confirm-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-pop-in"
       onClick={onCancel}
     >
@@ -55,7 +56,7 @@ export function ConfirmModal({
             >
               <AlertTriangle className="h-5 w-5" />
             </span>
-            <h3 className="font-display text-lg font-bold text-slate-950">{title}</h3>
+            <h3 id="confirm-modal-title" className="font-display text-lg font-bold text-slate-950">{title}</h3>
           </div>
           <button
             type="button"

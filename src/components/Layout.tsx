@@ -55,6 +55,14 @@ export function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900 overflow-x-hidden">
+      {/* WCAG 2.4.1: Skip Link per navigazione da tastiera e screen reader */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-[#ffe135] focus:px-4 focus:py-2.5 focus:font-display focus:text-sm focus:font-bold focus:text-slate-950 focus:shadow-xl"
+      >
+        Salta al contenuto principale
+      </a>
+
       {/* Sticky Minimalist Fresh Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/85 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -209,7 +217,7 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
 
@@ -317,7 +325,7 @@ export function Layout() {
 
           {/* ---- SPONSOR ---- */}
           <div className="mt-10 border-t border-slate-200 pt-8">
-            <p className="text-center font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-5">
+            <p className="text-center font-mono text-[11px] font-bold uppercase tracking-widest text-slate-600 mb-5">
               {t('footer.sponsors')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -332,16 +340,16 @@ export function Layout() {
               </div>
               <a
                 href="mailto:rdnforli@gmail.com?subject=Richiesta%20Sponsor%20Roundnet%20Forl%C3%AC"
-                className="group flex items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-3 min-w-[110px] h-12 hover:border-emerald-500 hover:bg-emerald-50/70 transition-colors cursor-pointer"
+                className="group flex items-center justify-center rounded-2xl border border-dashed border-slate-400 bg-slate-50 px-6 py-3 min-w-[110px] h-12 hover:border-emerald-600 hover:bg-emerald-50/70 transition-colors cursor-pointer"
               >
-                <span className="text-xs font-medium text-slate-500 group-hover:text-emerald-700 transition-colors">
+                <span className="text-xs font-semibold text-slate-700 group-hover:text-emerald-800 transition-colors">
                   {t('footer.becomeSponsor')}
                 </span>
               </a>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-400">
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-600">
             <p>© {new Date().getFullYear()} Roundnet Forlì Community.</p>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider">
               360° · Forlì, Emilia-Romagna
