@@ -114,7 +114,7 @@ const DICTIONARY = {
     'footer.dmIg': 'DM su Instagram',
     'footer.sponsors': 'I nostri sponsor',
     'footer.becomeSponsor': 'Diventa sponsor',
-    'footer.rights': 'Roundnet Forlì Community.',
+    'footer.rights': 'Roundnet Forlì.',
   },
   en: {
     'nav.home': 'Home',
@@ -208,7 +208,7 @@ const DICTIONARY = {
     'footer.dmIg': 'Instagram DM',
     'footer.sponsors': 'Our sponsors',
     'footer.becomeSponsor': 'Become a sponsor',
-    'footer.rights': 'Roundnet Forlì Community.',
+    'footer.rights': 'Roundnet Forlì.',
   },
   fr: {
     'nav.home': 'Accueil',
@@ -302,7 +302,7 @@ const DICTIONARY = {
     'footer.dmIg': 'MP Instagram',
     'footer.sponsors': 'Nos sponsors',
     'footer.becomeSponsor': 'Devenir sponsor',
-    'footer.rights': 'Roundnet Forlì Community.',
+    'footer.rights': 'Roundnet Forlì.',
   },
   de: {
     'nav.home': 'Start',
@@ -396,7 +396,7 @@ const DICTIONARY = {
     'footer.dmIg': 'Instagram-DM',
     'footer.sponsors': 'Unsere Sponsoren',
     'footer.becomeSponsor': 'Sponsor werden',
-    'footer.rights': 'Roundnet Forlì Community.',
+    'footer.rights': 'Roundnet Forlì.',
   },
 } as const;
 

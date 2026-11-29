@@ -121,8 +121,8 @@ export function Layout() {
                     aria-label={item.label}
                     aria-pressed={active}
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-base leading-none transition-all cursor-pointer ${active
-                        ? 'bg-[#ffe135] shadow-xs scale-105 ring-1 ring-slate-900/10'
-                        : 'opacity-65 hover:opacity-100 hover:bg-white'
+                      ? 'bg-[#ffe135] shadow-xs scale-105 ring-1 ring-slate-900/10'
+                      : 'opacity-65 hover:opacity-100 hover:bg-white'
                       }`}
                   >
                     {item.flag}
@@ -350,9 +350,9 @@ export function Layout() {
           </div>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-600">
-            <p>© {new Date().getFullYear()} Roundnet Forlì Community.</p>
+            <p>© {new Date().getFullYear()} Roundnet Forlì.</p>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider">
-              360° · Forlì, Emilia-Romagna
+              Made by Gio
             </p>
           </div>
         </div>
