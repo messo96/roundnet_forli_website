@@ -14,6 +14,7 @@ import { LightboxModal } from '@/components/LightboxModal';
 import { NewsletterSignupBox } from '@/components/NewsletterSignupBox';
 import { MediaPlayer, MediaThumbnail } from '@/components/ResolvedMedia';
 import { RichTextRenderer } from '@/components/RichTextRenderer';
+import { WhyPlayInForliSection } from '@/components/WhyPlayInForliSection';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAppStore } from '@/store/AppContext';
 import { MediaItem } from '@/types';
@@ -193,6 +194,9 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ===== PERCHÉ GIOCARE A FORLÌ ===== */}
+      <WhyPlayInForliSection className="bg-slate-50/50" />
 
       {/* ===== ULTIMA NEWSLETTER ===== */}
       {latestPost && (

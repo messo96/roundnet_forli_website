@@ -26,11 +26,11 @@ import { processUploadedImage } from '@/utils/mediaStorage';
 import { translateAllLanguages } from '@/utils/translator';
 
 const PRESET_EVENT_LOGOS = [
-  { label: 'Logo Forlì', url: '/logo-roundnet-forli.jpg' },
-  { label: 'Summer Spike', url: '/images/events/summer-spike-2026.svg' },
-  { label: 'Parco Buscherini', url: '/images/events/allenamento-parco.svg' },
-  { label: 'FIR Tour', url: '/images/events/campionato-italiano.svg' },
-  { label: 'Winter Cup', url: '/images/events/winter-indoor-cup.svg' },
+  { label: 'Logo Forlì', url: './logo-roundnet-forli.jpg' },
+  { label: 'Summer Spike', url: './images/events/summer-spike-2026.svg' },
+  { label: 'Parco Buscherini', url: './images/events/allenamento-parco.svg' },
+  { label: 'FIR Tour', url: './images/events/campionato-italiano.svg' },
+  { label: 'Winter Cup', url: './images/events/winter-indoor-cup.svg' },
 ];
 
 interface FormState {
@@ -52,7 +52,7 @@ function createEmptyForm(): FormState {
     location: 'Parco Otello Buscherini, Forlì',
     category: 'tornei',
     description: '',
-    logoUrl: '/logo-roundnet-forli.jpg',
+    logoUrl: './logo-roundnet-forli.jpg',
     media: [],
   };
 }

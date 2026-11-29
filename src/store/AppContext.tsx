@@ -16,7 +16,7 @@ import { createId, getTodayIsoDate, isValidEmail } from '@/utils/formatters';
 
 const STORAGE_KEYS = {
   events: 'rf_events_v2',
-  posts: 'rf_newsletter_posts_v2',
+  posts: 'rf_newsletter_posts_v3',
   subscribers: 'rf_subscribers_v1',
   standaloneGallery: 'rf_standalone_gallery_v2',
   adminSession: 'rf_admin_auth_v1',
@@ -208,7 +208,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       location: input.location?.trim() || 'Parco Otello Buscherini, Forlì',
       category: input.category,
       description: input.description.trim(),
-      logoUrl: input.logoUrl || '/logo-roundnet-forli.jpg',
+      logoUrl: input.logoUrl || './logo-roundnet-forli.jpg',
       media: input.media,
       translations: input.translations,
       createdAt: now,
@@ -387,6 +387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         seen.add(dedupeKey);
         items.push({
           ...media,
+          sourceType: 'event',
           eventId: event.id,
           eventTitle: event.title,
           resolvedCategory: media.category ?? event.category,
@@ -394,20 +395,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    for (const item of state.standaloneGallery) {
-      const dedupeKey = `${item.type}:${item.url}:${item.caption ?? ''}`;
-      if (seen.has(dedupeKey)) continue;
-      seen.add(dedupeKey);
-      items.push({
-        ...item,
-        resolvedCategory: item.category ?? 'allenamenti',
-      });
+    for (const post of state.posts) {
+      for (const media of post.media) {
+        const dedupeKey = `${media.type}:${media.url}:${media.caption ?? ''}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        items.push({
+          ...media,
+          sourceType: 'newsletter',
+          postId: post.id,
+          postTitle: post.title,
+          resolvedCategory: media.category ?? 'allenamenti',
+        });
+      }
     }
 
     return items.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
-  }, [state.events, state.standaloneGallery]);
+  }, [state.events, state.posts]);
 
   const value = useMemo<AppContextValue>(
     () => ({

@@ -64,7 +64,10 @@ export interface Subscriber {
 }
 
 export interface GalleryDisplayItem extends MediaItem {
+  sourceType: 'event' | 'newsletter';
   eventId?: string;
   eventTitle?: string;
+  postId?: string;
+  postTitle?: string;
   resolvedCategory: EventCategory;
 }

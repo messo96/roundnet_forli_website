@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Camera, Film, Maximize2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Camera, Film, Maximize2 } from 'lucide-react';
 import { LightboxModal } from '@/components/LightboxModal';
 import { MediaThumbnail } from '@/components/ResolvedMedia';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -122,44 +123,58 @@ export function GalleryPage() {
         )}
       </div>
 
-      {/* Responsive Masonry Grid */}
+      {/* Responsive Masonry Grid — solo file multimediali + pulsante vai all'origine */}
       {filteredItems.length > 0 ? (
         <div className="mt-8 columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
-          {filteredItems.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setLightboxIndex(idx)}
-              className="group relative block w-full break-inside-avoid overflow-hidden rounded-3xl border border-slate-200 bg-white text-left transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl cursor-pointer shadow-xs"
-            >
-              <div className="relative overflow-hidden">
+          {filteredItems.map((item, idx) => {
+            const originPath =
+              item.sourceType === 'event' && item.eventId
+                ? `/eventi/${item.eventId}`
+                : '/newsletter';
+            const originLabel =
+              item.sourceType === 'event'
+                ? item.eventTitle || 'Evento'
+                : 'Newsletter';
+
+            return (
+              <div
+                key={item.id}
+                onClick={() => setLightboxIndex(idx)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLightboxIndex(idx);
+                  }
+                }}
+                className="group relative block w-full break-inside-avoid overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl cursor-pointer shadow-xs"
+              >
                 <MediaThumbnail
                   item={item}
                   className="w-full"
                   imgClassName="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <span className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+
+                {/* Pulsante espandi lightbox */}
+                <span className="pointer-events-none absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
                   <Maximize2 className="h-4 w-4" />
                 </span>
-              </div>
 
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider">
-                  <span className="text-emerald-700 font-bold">
-                    {item.resolvedCategory === 'tornei' ? 'Torneo' : 'Allenamento'}
-                  </span>
-                  {item.eventTitle && (
-                    <span className="truncate text-slate-400">{item.eventTitle}</span>
-                  )}
+                {/* Pulsante reindirizzamento dove è stato caricato */}
+                <div className="absolute bottom-3 left-3 right-3 flex justify-start">
+                  <Link
+                    to={originPath}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/92 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md backdrop-blur-sm hover:bg-[#ffe135] transition-colors"
+                  >
+                    <span className="truncate">{originLabel}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                  </Link>
                 </div>
-                {item.caption && (
-                  <p className="mt-1.5 text-sm font-semibold text-slate-800 leading-snug">
-                    {item.caption}
-                  </p>
-                )}
               </div>
-            </button>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center text-sm text-slate-500">

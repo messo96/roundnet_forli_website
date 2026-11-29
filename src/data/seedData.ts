@@ -196,12 +196,12 @@ export const SEED_STANDALONE_GALLERY: (MediaItem & { eventTitle?: string })[] = 
 export const SEED_NEWSLETTER_POSTS: NewsletterPost[] = [
   {
     id: 'post-stagione-indoor-2026',
-    title: 'Forlì raddoppia: al via gli allenamenti Indoor e la Winter Spike Cup',
+    title: 'Forlì raddoppia: al via gli allenamenti Indoor e la Winter Cup',
     publishedAt: '2026-11-22',
     author: 'Redazione Roundnet Forlì',
     tag: 'Comunicato Ufficiale',
     content:
-      'Con l’arrivo della stagione indoor **Roundnet Forlì** conferma il calendario ufficiale degli allenamenti tra palestra e parco:\n\n- **Da ottobre a marzo (Indoor):** ogni **martedì e giovedì dalle 17:30 alle 20:00** in **Palestra ITAER**.\n- **Da aprile a settembre (Outdoor):** al **Parco Otello Buscherini** dalle **17:00 alle 20:00**.\n- Aperte le pre-iscrizioni per il torneo **Forlì Winter Spike** di Gennaio 2027.\n\n> Che tu abbia già disputato tornei FIR o non abbia mai toccato una pallina da spikeball, c’è sempre una rete libera per farti provare.\n\nScrivici su Instagram `@roundnet_forli` o su WhatsApp al `331 621 0121` per prenotare la tua prova gratuita.',
+      'Con l’arrivo della stagione indoor **Roundnet Forlì** conferma il calendario ufficiale degli allenamenti tra palestra e parco:\n\n- **Da ottobre a marzo (Indoor):** ogni **martedì e giovedì dalle 17:30 alle 20:00** in **Palestra ITAER**.\n- **Da aprile a settembre (Outdoor):** al **Parco Otello Buscherini** dalle **17:00 alle 20:00**.\n- Aperte le pre-iscrizioni per il torneo **Forlì Winter Spike** di Gennaio 2027.\n\n> Che tu abbia già disputato tornei FIR o non abbia mai toccato una pallina da spikeball, c’è sempre una rete libera per farti provare.\n\nScrivici su [Instagram](https://ig.me/m/roundnet_forli) o su [WhatsApp](https://wa.me/393316210121) per prenotare la tua prova gratuita.',
     media: [
       {
         id: 'nmed-1',

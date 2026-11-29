@@ -39,7 +39,7 @@ const RULE_STEPS: RuleStep[] = [
     badge: '03 • RIMBALZO & PUNTO',
     title: 'Se gli avversari non salvano prima che tocchi terra, è punto',
     summary:
-      'Colpisci la rete in modo pulito (senza toccare il bordo giallo) e metti in difficoltà la coppia avversaria fino a 21 punti.',
+      'Colpisci la rete in modo pulito (senza toccare il bordo giallo) e metti in difficoltà la coppia avversaria fino a 15 o 21 punti.',
     detail:
       'Zero pause morte, scambi rapidissimi, riflessi e spirito fair play: bastano dieci minuti per capire le basi e una vita per padroneggiare le finte.',
     ballPos: { cx: 160, cy: 160 },

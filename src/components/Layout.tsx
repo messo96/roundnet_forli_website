@@ -73,9 +73,6 @@ export function Layout() {
                   FORLÌ
                 </span>
               </span>
-              <span className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-700">
-                {t('brand.sub')}
-              </span>
             </div>
           </Link>
 
@@ -115,11 +112,10 @@ export function Layout() {
                     title={item.label}
                     aria-label={item.label}
                     aria-pressed={active}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-base leading-none transition-all cursor-pointer ${
-                      active
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-base leading-none transition-all cursor-pointer ${active
                         ? 'bg-[#ffe135] shadow-xs scale-105 ring-1 ring-slate-900/10'
                         : 'opacity-65 hover:opacity-100 hover:bg-white'
-                    }`}
+                      }`}
                   >
                     {item.flag}
                   </button>
@@ -145,9 +141,8 @@ export function Layout() {
                     title={item.label}
                     aria-label={item.label}
                     aria-pressed={active}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-sm leading-none transition-all cursor-pointer ${
-                      active ? 'bg-[#ffe135] shadow-xs' : 'opacity-60'
-                    }`}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-sm leading-none transition-all cursor-pointer ${active ? 'bg-[#ffe135] shadow-xs' : 'opacity-60'
+                      }`}
                   >
                     {item.flag}
                   </button>
@@ -236,9 +231,6 @@ export function Layout() {
                   <p className="font-display text-lg font-extrabold tracking-tight text-slate-950">
                     ROUNDNET <span className="text-emerald-600">FORLÌ</span>
                   </p>
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                    Romagna Spike Community
-                  </p>
                 </div>
               </Link>
 
@@ -317,7 +309,7 @@ export function Layout() {
                   className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-emerald-700 transition-colors"
                 >
                   <span className="text-lg leading-none">💬</span>
-                  +39 331 621 0121
+                  WhatsApp
                 </a>
               </div>
             </div>
@@ -338,9 +330,14 @@ export function Layout() {
               <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-3 shadow-xs min-w-[110px] h-12 grayscale hover:grayscale-0 transition-all">
                 <span className="font-display text-sm font-extrabold tracking-tight text-slate-700">Sponsor C</span>
               </div>
-              <div className="flex items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-3 min-w-[110px] h-12">
-                <span className="text-xs font-medium text-slate-400">{t('footer.becomeSponsor')}</span>
-              </div>
+              <a
+                href="mailto:rdnforli@gmail.com?subject=Richiesta%20Sponsor%20Roundnet%20Forl%C3%AC"
+                className="group flex items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-3 min-w-[110px] h-12 hover:border-emerald-500 hover:bg-emerald-50/70 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-medium text-slate-500 group-hover:text-emerald-700 transition-colors">
+                  {t('footer.becomeSponsor')}
+                </span>
+              </a>
             </div>
           </div>
 
