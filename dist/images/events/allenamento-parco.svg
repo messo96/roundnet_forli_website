@@ -7,5 +7,5 @@
   <circle cx="160" cy="128" r="38" stroke="#FFE600" stroke-width="2.5" stroke-dasharray="6 6"/>
   <path d="M136 62L160 36L184 62" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="160" y="256" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="900" letter-spacing="1.5">OPEN TRAINING</text>
-  <text x="160" y="282" text-anchor="middle" fill="#FFE600" font-family="monospace" font-size="13" font-weight="700" letter-spacing="3">PARCO URBANO FC</text>
+  <text x="160" y="282" text-anchor="middle" fill="#FFE600" font-family="monospace" font-size="13" font-weight="700" letter-spacing="3">Parco Otello Buscherini FC</text>
 </svg>
