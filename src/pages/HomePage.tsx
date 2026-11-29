@@ -90,14 +90,6 @@ export function HomePage() {
                 />
               </div>
 
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 backdrop-blur-sm mb-5">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-white/90">
-                  Forlì · Romagna
-                </span>
-              </div>
-
               <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight leading-none text-white">
                 ROUNDNET{' '}
                 <span className="relative inline-block px-2 py-0.5">

@@ -54,7 +54,7 @@ export function Layout() {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900 overflow-x-clip">
       {/* WCAG 2.4.1: Skip Link per navigazione da tastiera e screen reader */}
       <a
         href="#main-content"
