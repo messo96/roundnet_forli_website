@@ -22,7 +22,7 @@ const DICTIONARY = {
     'brand.sub': 'Squadra & Community',
 
     // Hero Home
-    'hero.subtitle': 'Sport a 360°, community aperta, nessun limite.',
+    'hero.subtitle': 'Sport a 360°, community inclusiva, nessun limite.',
     'hero.ctaEvents': 'Prossimi eventi',
     'hero.ctaHowToPlay': 'Come si gioca?',
     'hero.contactLead': 'Scrivici se vuoi provare — prima prova gratuita',
