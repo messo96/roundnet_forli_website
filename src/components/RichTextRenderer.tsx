@@ -11,7 +11,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
           href={linkMatch[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-bold text-emerald-700 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-900"
+          className="font-bold text-emerald-900 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-900"
         >
           {linkMatch[1]}
         </a>

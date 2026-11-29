@@ -256,7 +256,7 @@ export function ItalyClubsMap() {
                 left: `${club.leftPct}%`,
                 top: `${club.topPct}%`,
               }}
-              className={`group absolute -translate-x-1/2 -translate-y-1/2 p-1 cursor-pointer outline-none ${
+              className={`group absolute -translate-x-1/2 -translate-y-1/2 inline-flex min-h-[24px] min-w-[24px] items-center justify-center cursor-pointer outline-none ${
                 isActive ? 'z-20' : 'z-10'
               }`}
             >

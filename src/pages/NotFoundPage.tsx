@@ -98,7 +98,7 @@ export function NotFoundPage() {
     <div className="mx-auto max-w-2xl px-4 py-12 sm:py-20 text-center">
       <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-b from-white via-emerald-50/35 to-amber-50/40 p-7 sm:p-10 shadow-sm">
         {/* Top Scoreboard Pill */}
-        <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 font-mono text-xs font-bold uppercase tracking-widest text-rose-700">
+        <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 font-mono text-xs font-bold uppercase tracking-widest text-rose-900">
           <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping" />
           {tCopy.badge}
         </div>
@@ -211,7 +211,7 @@ export function NotFoundPage() {
           </Link>
           <Link
             to="/eventi"
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3.5 font-display text-sm font-bold text-slate-900 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3.5 font-display text-sm font-bold text-slate-900 hover:border-emerald-500 hover:text-emerald-900 transition-colors"
           >
             <Calendar className="h-4 w-4" />
             {tCopy.events}

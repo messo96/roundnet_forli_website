@@ -73,7 +73,7 @@ export function EventCard({ event }: EventCardProps) {
             />
           </div>
           <div className="mb-1 flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1 border border-slate-200 shadow-md">
-            <span className="font-display text-sm font-extrabold text-emerald-600">{day}</span>
+            <span className="font-display text-sm font-extrabold text-emerald-800">{day}</span>
             <span className="font-mono text-[11px] font-bold text-slate-700">{month}</span>
           </div>
         </div>
@@ -81,8 +81,8 @@ export function EventCard({ event }: EventCardProps) {
 
       {/* Body */}
       <div className="flex flex-1 flex-col px-5 pt-9 pb-5">
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Calendar className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <Calendar className="h-3.5 w-3.5 text-emerald-800" />
           <span>{formatItalianDate(event.date)}</span>
           {event.time && (
             <>
@@ -92,13 +92,13 @@ export function EventCard({ event }: EventCardProps) {
           )}
         </div>
 
-        <h3 className="mt-2 font-display text-xl font-bold leading-snug text-slate-950 group-hover:text-emerald-700 transition-colors">
+        <h3 className="mt-2 font-display text-xl font-bold leading-snug text-slate-950 group-hover:text-emerald-900 transition-colors">
           {displayTitle}
         </h3>
 
         {event.location && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-700">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-600" />
             <span className="truncate">{event.location}</span>
           </p>
         )}
@@ -108,20 +108,20 @@ export function EventCard({ event }: EventCardProps) {
         </p>
 
         <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
-          <div className="flex items-center gap-3 text-xs font-medium text-slate-500">
+          <div className="flex items-center gap-3 text-xs font-medium text-slate-700">
             <span className="inline-flex items-center gap-1">
-              <ImageIcon className="h-3.5 w-3.5 text-slate-400" />
+              <ImageIcon className="h-3.5 w-3.5 text-slate-600" />
               {photoCount} foto
             </span>
             {videoCount > 0 && (
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
                 <Film className="h-3.5 w-3.5" />
                 {videoCount} video
               </span>
             )}
           </div>
 
-          <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-900 group-hover:text-emerald-700 transition-colors">
+          <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-900 group-hover:text-emerald-900 transition-colors">
             Dettagli
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </span>

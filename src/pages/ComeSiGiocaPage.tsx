@@ -41,7 +41,7 @@ export function ComeSiGiocaPage() {
       {/* HERO */}
       <section className="border-b border-slate-200 bg-gradient-to-br from-white via-emerald-50/40 to-amber-50/30 py-14 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-900 border border-emerald-200">
             <Info className="h-3.5 w-3.5" />
             {t('howto.badge')}
           </span>
@@ -77,7 +77,7 @@ export function ComeSiGiocaPage() {
 
             {/* Text */}
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-sky-700 border border-sky-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-sky-900 border border-sky-200">
                 <Target className="h-3.5 w-3.5" />
                 {t('howto.setupBadge')}
               </span>
@@ -86,19 +86,19 @@ export function ComeSiGiocaPage() {
               </h2>
               <ul className="mt-5 space-y-3 text-sm sm:text-base text-slate-600">
                 <li className="flex items-start gap-3">
-                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
                   <span>{t('howto.setup1')}</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
                   <span>{t('howto.setup2')}</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
                   <span>{t('howto.setup3')}</span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
                   <span>{t('howto.setup4')}</span>
                 </li>
               </ul>
@@ -116,7 +116,7 @@ export function ComeSiGiocaPage() {
       <section className="py-14 sm:py-20 border-b border-slate-200 bg-slate-50/60">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-rose-700 border border-rose-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-rose-900 border border-rose-200">
               <PlayCircle className="h-3.5 w-3.5" />
               {t('howto.videoBadge')}
             </span>
@@ -141,7 +141,7 @@ export function ComeSiGiocaPage() {
                 thumb: './images/yt-crazy.jpg',
                 watchUrl: 'https://www.youtube.com/watch?v=PIWJdzYrjqw',
                 badge: 'Highlights',
-                badgeColor: 'bg-emerald-500 text-white',
+                badgeColor: 'bg-emerald-800 text-white',
               },
             ].map((video) => (
               <a
@@ -174,7 +174,7 @@ export function ComeSiGiocaPage() {
                     <h3 className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-slate-950 truncate">
                       {video.title}
                     </h3>
-                    <p className="text-xs text-slate-500 truncate">{video.subtitle}</p>
+                    <p className="text-xs text-slate-700 truncate">{video.subtitle}</p>
                   </div>
                   <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 group-hover:bg-[#ffe135] group-hover:text-slate-950 transition-colors">
                     <ExternalLink className="h-4 w-4" />

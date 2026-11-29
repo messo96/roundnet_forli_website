@@ -14,7 +14,7 @@ export function WhyPlayInForliSection({
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-700 border border-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-900 border border-emerald-200">
               <Users className="h-3.5 w-3.5" />
               {t('howto.whyBadge')}
             </span>
@@ -52,7 +52,7 @@ export function WhyPlayInForliSection({
               </a>
               <Link
                 to="/eventi"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-5 py-3 font-display text-sm font-bold text-slate-900 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-5 py-3 font-display text-sm font-bold text-slate-900 hover:border-emerald-500 hover:text-emerald-900 transition-colors"
               >
                 {t('hero.ctaEvents')}
               </Link>
@@ -62,9 +62,9 @@ export function WhyPlayInForliSection({
           {/* Stats */}
           <div className="grid grid-cols-2 gap-4">
             {[
-              { valore: '360°', desc: 'Spazio di gioco libero', colore: 'text-emerald-600' },
-              { valore: '2v2', desc: 'Giocatori per squadra', colore: 'text-sky-600' },
-              { valore: '15 / 21pt', desc: 'Punti per vincere il set', colore: 'text-amber-600' },
+              { valore: '360°', desc: 'Spazio di gioco libero', colore: 'text-emerald-800' },
+              { valore: '2v2', desc: 'Giocatori per squadra', colore: 'text-sky-800' },
+              { valore: '15 / 21pt', desc: 'Punti per vincere il set', colore: 'text-amber-800' },
               { valore: 'GRATIS', desc: 'Prima partecipazione', colore: 'text-slate-950' },
             ].map((s) => (
               <div
@@ -72,7 +72,7 @@ export function WhyPlayInForliSection({
                 className="rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-xs"
               >
                 <p className={`font-display text-3xl font-extrabold ${s.colore}`}>{s.valore}</p>
-                <p className="mt-1 text-xs text-slate-500 font-medium">{s.desc}</p>
+                <p className="mt-1 text-xs text-slate-700 font-medium">{s.desc}</p>
               </div>
             ))}
           </div>

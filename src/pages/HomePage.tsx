@@ -63,7 +63,7 @@ export function HomePage() {
   return (
     <div>
       {/* ===== HERO CON SFONDO ===== */}
-      <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden">
+      <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-950">
         {/* Background image */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -71,8 +71,8 @@ export function HomePage() {
             backgroundImage: "url('./images/hero-cta-bg.jpg')",
           }}
         />
-        {/* Dark overlay */}
-        <div className="absolute inset-0 bg-slate-950/60" />
+        {/* Dark overlay per contrasto WCAG */}
+        <div className="absolute inset-0 bg-slate-950/75" />
         {/* Subtle vignette bottom */}
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-slate-950/70 to-transparent" />
 
@@ -98,13 +98,13 @@ export function HomePage() {
                 </span>
               </div>
 
-              <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight leading-none">
+              <h1 className="font-display text-5xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight leading-none text-white">
                 ROUNDNET{' '}
-                <span className="relative inline-block">
-                  <span className="relative z-10">FORLÌ</span>
+                <span className="relative inline-block px-2 py-0.5">
+                  <span className="relative z-10 text-slate-950">FORLÌ</span>
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1 left-0 right-0 h-3.5 sm:h-4 -rotate-1 rounded-md bg-[#ffe135]"
+                    className="absolute inset-0 -rotate-1 rounded-xl bg-[#ffe135]"
                   />
                 </span>
               </h1>
@@ -150,7 +150,7 @@ export function HomePage() {
                     href="https://wa.me/393316210121"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 font-display text-sm font-bold text-white shadow-md hover:bg-emerald-400 transition-all"
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-5 py-3 font-display text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition-all"
                   >
                     <WhatsAppIcon className="h-4 w-4" />
                     {t('hero.contactWa')}
@@ -179,7 +179,7 @@ export function HomePage() {
               </h2>
               <Link
                 to="/eventi"
-                className="inline-flex items-center gap-2 self-start sm:self-auto text-sm font-bold text-emerald-700 hover:underline"
+                className="inline-flex items-center gap-2 self-start sm:self-auto text-sm font-bold text-emerald-900 hover:underline"
               >
                 {t('home.seeAll')}
                 <ArrowRight className="h-4 w-4" />
@@ -208,7 +208,7 @@ export function HomePage() {
               </h2>
               <Link
                 to="/newsletter"
-                className="inline-flex items-center gap-2 self-start sm:self-auto text-sm font-bold text-emerald-700 hover:underline"
+                className="inline-flex items-center gap-2 self-start sm:self-auto text-sm font-bold text-emerald-900 hover:underline"
               >
                 {t('home.allPosts')}
                 <ArrowRight className="h-4 w-4" />
@@ -222,8 +222,8 @@ export function HomePage() {
                     {lang !== 'it' ? latestPost.translations?.[lang]?.tag || latestPost.tag : latestPost.tag}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
-                  <Newspaper className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                  <Newspaper className="h-3.5 w-3.5 text-emerald-800" />
                   {formatItalianDate(latestPost.publishedAt)}
                 </span>
               </div>
@@ -296,7 +296,7 @@ export function HomePage() {
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950">
                 {t('home.followIg')}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">@roundnet_forli</p>
+              <p className="mt-1 text-sm text-slate-700">@roundnet_forli</p>
             </div>
             <a
               href="https://www.instagram.com/roundnet_forli/"
@@ -304,9 +304,9 @@ export function HomePage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 self-start sm:self-auto rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-xs hover:border-slate-400 transition-colors"
             >
-              <InstagramIcon className="h-4 w-4 text-emerald-600" />
+              <InstagramIcon className="h-4 w-4 text-emerald-800" />
               {t('home.openProfile')}
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              <ExternalLink className="h-3.5 w-3.5 text-slate-600" />
             </a>
           </div>
 

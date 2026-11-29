@@ -111,8 +111,16 @@ export function MediaPlayer({ item, className = '', autoPlay = false }: MediaPla
       playsInline
       autoPlay={autoPlay}
       preload="metadata"
+      aria-label={item.caption ?? 'Video Roundnet Forlì'}
       className={`w-full bg-black ${className}`}
     >
+      <track
+        kind="captions"
+        src="./videos/captions-it.vtt"
+        srcLang="it"
+        label="Italiano"
+        default
+      />
       Il tuo browser non supporta la riproduzione video HTML5.
     </video>
   );

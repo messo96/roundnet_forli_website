@@ -26,7 +26,7 @@ export function NewsletterPage() {
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       {/* Header */}
       <div className="max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-900 border border-emerald-200">
           <Newspaper className="h-3.5 w-3.5" />
           {t('newsletter.badge')}
         </span>
@@ -65,13 +65,13 @@ export function NewsletterPage() {
                     {postTag}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
-                  <Calendar className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                  <Calendar className="h-3.5 w-3.5 text-emerald-800" />
                   {formatItalianDate(post.publishedAt)}
                 </span>
                 {post.author && (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
-                    <User className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                    <User className="h-3.5 w-3.5 text-slate-600" />
                     {post.author}
                   </span>
                 )}
@@ -88,7 +88,7 @@ export function NewsletterPage() {
               {/* Attached Media (Images & Videos) */}
               {post.media.length > 0 && (
                 <div className="mt-7 border-t border-slate-100 pt-6">
-                  <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                  <p className="mb-3 font-mono text-[11px] font-bold uppercase tracking-widest text-slate-700">
                     Contenuti allegati ({post.media.length})
                   </p>
                   <div
@@ -111,7 +111,7 @@ export function NewsletterPage() {
                                 onClick={() =>
                                   setLightboxData({ items: post.media, index: idx })
                                 }
-                                className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700 hover:underline cursor-pointer"
+                                className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-900 hover:underline cursor-pointer"
                               >
                                 <Maximize2 className="h-3.5 w-3.5" />
                                 Espandi
@@ -151,7 +151,7 @@ export function NewsletterPage() {
             );
           })
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center text-sm text-slate-500">
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-12 text-center text-sm text-slate-700">
             Nessun articolo pubblicato al momento. Scrivi il primo comunicato dall&apos;area Admin!
           </div>
         )}

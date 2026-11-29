@@ -199,7 +199,7 @@ export function Layout() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-900"
               >
-                <InstagramIcon className="h-4 w-4 text-emerald-600" />
+                <InstagramIcon className="h-4 w-4 text-emerald-800" />
                 Instagram
               </a>
               <a
@@ -208,7 +208,7 @@ export function Layout() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-900"
               >
-                <TikTokIcon className="h-4 w-4 text-emerald-600" />
+                <TikTokIcon className="h-4 w-4 text-emerald-800" />
                 TikTok
               </a>
             </div>
@@ -222,7 +222,7 @@ export function Layout() {
       </main>
 
       {/* Structured Fresh Footer */}
-      <footer className="border-t border-slate-200 bg-gradient-to-b from-slate-50 to-white">
+      <footer className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-12">
             {/* Brand Column */}
@@ -237,7 +237,7 @@ export function Layout() {
                 </div>
                 <div>
                   <p className="font-display text-lg font-extrabold tracking-tight text-slate-950">
-                    ROUNDNET <span className="text-emerald-600">FORLÌ</span>
+                    ROUNDNET <span className="text-emerald-800">FORLÌ</span>
                   </p>
                 </div>
               </Link>
@@ -249,7 +249,7 @@ export function Layout() {
                   rel="noopener noreferrer"
                   className="group inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#ffe135] hover:bg-[#ffe135]"
                 >
-                  <InstagramIcon className="h-4 w-4 text-emerald-600 group-hover:text-slate-950 transition-colors" />
+                  <InstagramIcon className="h-4 w-4 text-emerald-800 group-hover:text-slate-950 transition-colors" />
                   @roundnet_forli
                 </a>
                 <a
@@ -258,7 +258,7 @@ export function Layout() {
                   rel="noopener noreferrer"
                   className="group inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#ffe135] hover:bg-[#ffe135]"
                 >
-                  <TikTokIcon className="h-4 w-4 text-emerald-600 group-hover:text-slate-950 transition-colors" />
+                  <TikTokIcon className="h-4 w-4 text-emerald-800 group-hover:text-slate-950 transition-colors" />
                   TikTok
                 </a>
                 <a
@@ -267,7 +267,7 @@ export function Layout() {
                   rel="noopener noreferrer"
                   className="group inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#ffe135] hover:bg-[#ffe135]"
                 >
-                  <span className="text-emerald-600 font-bold group-hover:text-slate-950 transition-colors text-base leading-none">💬</span>
+                  <span className="text-emerald-800 font-bold group-hover:text-slate-950 transition-colors text-base leading-none">💬</span>
                   WhatsApp
                 </a>
               </div>
@@ -275,7 +275,7 @@ export function Layout() {
 
             {/* Quick Links */}
             <div className="md:col-span-3">
-              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-700">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">
                 {t('footer.explore')}
               </h3>
               <ul className="mt-4 space-y-2 text-sm font-medium">
@@ -283,7 +283,7 @@ export function Layout() {
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="text-slate-600 hover:text-emerald-700 transition-colors"
+                      className="text-slate-600 hover:text-emerald-900 transition-colors"
                     >
                       {t(link.key)}
                     </Link>
@@ -294,7 +294,7 @@ export function Layout() {
 
             {/* Contact */}
             <div className="md:col-span-4">
-              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-700">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">
                 {t('footer.tryTitle')}
               </h3>
               <p className="mt-3 text-sm text-slate-600">
@@ -305,16 +305,16 @@ export function Layout() {
                   href="https://ig.me/m/roundnet_forli"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-emerald-700 transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-emerald-900 transition-colors"
                 >
-                  <InstagramIcon className="h-4 w-4 text-emerald-600" />
+                  <InstagramIcon className="h-4 w-4 text-emerald-800" />
                   {t('footer.dmIg')}
                 </a>
                 <a
                   href="https://wa.me/393316210121"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-emerald-700 transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-emerald-900 transition-colors"
                 >
                   <span className="text-lg leading-none">💬</span>
                   WhatsApp

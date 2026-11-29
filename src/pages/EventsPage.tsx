@@ -41,7 +41,7 @@ export function EventsPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       {/* Page Header */}
       <div className="max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-emerald-900 border border-emerald-200">
           <Trophy className="h-3.5 w-3.5" />
           {t('events.badge')}
         </span>
@@ -79,14 +79,14 @@ export function EventsPage() {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('events.search')}
             aria-label="Cerca evento"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
           />
         </div>
       </div>
@@ -100,11 +100,11 @@ export function EventsPage() {
           <div>
             <h2 className="font-display text-2xl font-extrabold text-slate-950">
               Prossimi Eventi{' '}
-              <span className="ml-1 font-mono text-base text-emerald-600">
+              <span className="ml-1 font-mono text-base text-emerald-800">
                 ({upcomingEvents.length})
               </span>
             </h2>
-            <p className="text-xs text-slate-500">Ordinati dal più vicino</p>
+            <p className="text-xs text-slate-700">Ordinati dal più vicino</p>
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function EventsPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-700">
             Nessun evento futuro trovato per i filtri selezionati.
           </div>
         )}
@@ -130,11 +130,11 @@ export function EventsPage() {
           <div>
             <h2 className="font-display text-2xl font-extrabold text-slate-950">
               Eventi Passati{' '}
-              <span className="ml-1 font-mono text-base text-slate-500">
+              <span className="ml-1 font-mono text-base text-slate-700">
                 ({pastEvents.length})
               </span>
             </h2>
-            <p className="text-xs text-slate-500">Archivio storico, foto e recap dei tornei</p>
+            <p className="text-xs text-slate-700">Archivio storico, foto e recap dei tornei</p>
           </div>
         </div>
 
@@ -145,7 +145,7 @@ export function EventsPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-700">
             Nessun evento passato corrispondente alla ricerca.
           </div>
         )}
