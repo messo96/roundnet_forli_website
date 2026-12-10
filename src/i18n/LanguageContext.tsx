@@ -37,7 +37,6 @@ const DICTIONARY = {
     'home.readMore': 'Leggi tutto',
     'home.followIg': 'Seguici su Instagram',
     'home.openProfile': 'Apri profilo',
-    'home.igNote': 'Post selezionati su Instagram',
     'home.igSharedPost': 'Post condiviso da',
 
     // Map
@@ -139,7 +138,6 @@ const DICTIONARY = {
     'home.readMore': 'Read more',
     'home.followIg': 'Follow us on Instagram',
     'home.openProfile': 'Open profile',
-    'home.igNote': 'Selected Instagram posts',
     'home.igSharedPost': 'Post shared by',
 
     'map.title': 'Clubs in Italy',
@@ -234,7 +232,6 @@ const DICTIONARY = {
     'home.readMore': 'Lire la suite',
     'home.followIg': 'Suis-nous sur Instagram',
     'home.openProfile': 'Ouvrir le profil',
-    'home.igNote': 'Publications Instagram sélectionnées',
     'home.igSharedPost': 'Publication partagée par',
 
     'map.title': 'Clubs en Italie',
@@ -329,7 +326,6 @@ const DICTIONARY = {
     'home.readMore': 'Weiterlesen',
     'home.followIg': 'Folge uns auf Instagram',
     'home.openProfile': 'Profil öffnen',
-    'home.igNote': 'Ausgewählte Instagram-Beiträge',
     'home.igSharedPost': 'Geteilter Beitrag von',
 
     'map.title': 'Clubs in Italien',
