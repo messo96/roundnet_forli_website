@@ -329,18 +329,35 @@ export function Layout() {
               {t('footer.sponsors')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-3 shadow-xs min-w-[110px] h-12 grayscale hover:grayscale-0 transition-all">
-                <span className="font-display text-sm font-extrabold tracking-tight text-slate-700">Sponsor A</span>
-              </div>
-              <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-3 shadow-xs min-w-[110px] h-12 grayscale hover:grayscale-0 transition-all">
-                <span className="font-display text-sm font-extrabold tracking-tight text-slate-700">Sponsor B</span>
-              </div>
-              <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-3 shadow-xs min-w-[110px] h-12 grayscale hover:grayscale-0 transition-all">
-                <span className="font-display text-sm font-extrabold tracking-tight text-slate-700">Sponsor C</span>
-              </div>
+              <a
+                href="https://www.instagram.com/citycar.forli/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="City Car Forlì su Instagram"
+                className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 shadow-xs h-16 min-w-[150px] hover:-translate-y-0.5 hover:border-[#ffe135] hover:shadow-md transition-all"
+              >
+                <img
+                  src="./images/sponsors/citycar.png"
+                  alt="City Car Forlì"
+                  className="h-11 w-auto max-w-[160px] object-contain"
+                />
+              </a>
+              <a
+                href="https://www.instagram.com/biondini_viaggi/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Biondini Viaggi su Instagram"
+                className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 shadow-xs h-16 min-w-[150px] hover:-translate-y-0.5 hover:border-[#ffe135] hover:shadow-md transition-all"
+              >
+                <img
+                  src="./images/sponsors/biondini-viaggi.png"
+                  alt="Biondini Viaggi"
+                  className="h-10 w-auto max-w-[180px] object-contain"
+                />
+              </a>
               <a
                 href="mailto:rdnforli@gmail.com?subject=Richiesta%20Sponsor%20Roundnet%20Forl%C3%AC"
-                className="group flex items-center justify-center rounded-2xl border border-dashed border-slate-400 bg-slate-50 px-6 py-3 min-w-[110px] h-12 hover:border-emerald-600 hover:bg-emerald-50/70 transition-colors cursor-pointer"
+                className="group flex items-center justify-center rounded-2xl border border-dashed border-slate-400 bg-slate-50 px-6 py-3 min-w-[130px] h-16 hover:border-emerald-600 hover:bg-emerald-50/70 transition-colors cursor-pointer"
               >
                 <span className="text-xs font-semibold text-slate-700 group-hover:text-emerald-800 transition-colors">
                   {t('footer.becomeSponsor')}
