@@ -8,6 +8,21 @@
   <meta name="description"
     content="Roundnet Forlì: squadra e community sportiva dedicata al Roundnet (Spikeball) in Romagna. Eventi, allenamenti al Parco Otello Buscherini, tornei, galleria e newsletter." />
   <meta name="theme-color" content="#ffffff" />
+  <script>
+    (() => {
+      const url = new URL(window.location.href);
+      const fallbackPath = url.searchParams.get('__route');
+      if (fallbackPath?.startsWith('/') && !fallbackPath.startsWith('//')) {
+        window.history.replaceState(null, '', fallbackPath);
+      } else if (window.location.hash.startsWith('#/')) {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.hash.slice(1)}${window.location.search}`,
+        );
+      }
+    })();
+  </script>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

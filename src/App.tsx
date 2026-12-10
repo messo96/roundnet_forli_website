@@ -1,4 +1,4 @@
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { AdminPage } from '@/pages/AdminPage';
 import { ComeSiGiocaPage } from '@/pages/ComeSiGiocaPage';
@@ -15,7 +15,7 @@ export function App() {
   return (
     <LanguageProvider>
       <AppProvider>
-        <HashRouter>
+        <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<HomePage />} />
@@ -28,7 +28,7 @@ export function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
-        </HashRouter>
+        </BrowserRouter>
       </AppProvider>
     </LanguageProvider>
   );

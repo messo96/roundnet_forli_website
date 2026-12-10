@@ -14,20 +14,18 @@ function staticRouteFallbacksPlugin(): Plugin {
       if (!fs.existsSync(indexHtmlPath)) return;
 
       const html = fs.readFileSync(indexHtmlPath, 'utf-8');
-      // Se 404.html viene aperto direttamente senza hash, forza la rotta #/404
       const notFoundHtml = html.replace(
         '<head>',
-        '<head><script>if(!location.hash)location.replace("#/404");</script>',
+        `<head><script>
+          const path = location.pathname + location.search + location.hash;
+          if (path !== '/' && path !== '/index.html') {
+            location.replace('/?__route=' + encodeURIComponent(path));
+          } else {
+            location.replace('/');
+          }
+        </script>`,
       );
       fs.writeFileSync(path.join(distDir, '404.html'), notFoundHtml);
-
-      // Rimuove eventuali vecchie sottocartelle di BrowserRouter
-      for (const route of ['eventi', 'galleria', 'newsletter', 'admin']) {
-        const routeDir = path.join(distDir, route);
-        if (fs.existsSync(routeDir)) {
-          fs.rmSync(routeDir, { recursive: true, force: true });
-        }
-      }
     },
   };
 }
