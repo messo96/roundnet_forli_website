@@ -305,7 +305,7 @@ export function HomePage() {
           <InstagramFeedGrid />
 
           <p className="mt-4 text-center text-xs text-slate-600 font-mono">
-            Visualizza il feed live aprendo il profilo Instagram · Widget personalizzabile
+            {t('home.igNote')}
           </p>
         </div>
       </section>

@@ -37,7 +37,8 @@ const DICTIONARY = {
     'home.readMore': 'Leggi tutto',
     'home.followIg': 'Seguici su Instagram',
     'home.openProfile': 'Apri profilo',
-    'home.igNote': 'Visualizza il feed live aprendo il profilo Instagram · Widget personalizzabile',
+    'home.igNote': 'Post selezionati su Instagram',
+    'home.igSharedPost': 'Post condiviso da',
 
     // Map
     'map.title': 'Club in Italia',
@@ -138,7 +139,8 @@ const DICTIONARY = {
     'home.readMore': 'Read more',
     'home.followIg': 'Follow us on Instagram',
     'home.openProfile': 'Open profile',
-    'home.igNote': 'View live feed by opening Instagram · Customizable widget',
+    'home.igNote': 'Selected Instagram posts',
+    'home.igSharedPost': 'Post shared by',
 
     'map.title': 'Clubs in Italy',
     'map.hint': 'Hover or click',
@@ -232,7 +234,8 @@ const DICTIONARY = {
     'home.readMore': 'Lire la suite',
     'home.followIg': 'Suis-nous sur Instagram',
     'home.openProfile': 'Ouvrir le profil',
-    'home.igNote': 'Voir le flux en direct sur Instagram · Widget personnalisable',
+    'home.igNote': 'Publications Instagram sélectionnées',
+    'home.igSharedPost': 'Publication partagée par',
 
     'map.title': 'Clubs en Italie',
     'map.hint': 'Survoler ou cliquer',
@@ -326,7 +329,8 @@ const DICTIONARY = {
     'home.readMore': 'Weiterlesen',
     'home.followIg': 'Folge uns auf Instagram',
     'home.openProfile': 'Profil öffnen',
-    'home.igNote': 'Live-Feed auf Instagram ansehen · Anpassbares Widget',
+    'home.igNote': 'Ausgewählte Instagram-Beiträge',
+    'home.igSharedPost': 'Geteilter Beitrag von',
 
     'map.title': 'Clubs in Italien',
     'map.hint': 'Fahren oder klicken',
