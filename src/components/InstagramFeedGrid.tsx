@@ -1,4 +1,17 @@
+import { useEffect } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
+
+declare global {
+  interface Window {
+    instgrm?: {
+      Embeds?: {
+        process: () => void;
+      };
+    };
+  }
+}
+
+const INSTAGRAM_EMBED_SCRIPT_URL = 'https://www.instagram.com/embed.js';
 
 const INSTAGRAM_POSTS = [
   {
@@ -36,23 +49,59 @@ const INSTAGRAM_POSTS = [
 export function InstagramFeedGrid() {
   const { t } = useLanguage();
 
+  useEffect(() => {
+    const processEmbeds = () => window.instgrm?.Embeds?.process();
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${INSTAGRAM_EMBED_SCRIPT_URL}"]`,
+    );
+
+    if (window.instgrm?.Embeds) {
+      processEmbeds();
+      return;
+    }
+
+    const script = existingScript ?? document.createElement('script');
+    script.addEventListener('load', processEmbeds);
+
+    if (!existingScript) {
+      script.async = true;
+      script.src = INSTAGRAM_EMBED_SCRIPT_URL;
+      document.body.appendChild(script);
+    }
+
+    return () => script.removeEventListener('load', processEmbeds);
+  }, []);
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
       {INSTAGRAM_POSTS.map((post) => (
         <div
           key={post.id}
-          className="relative aspect-square overflow-hidden rounded-2xl bg-slate-900 border border-slate-200 shadow-xs"
+          className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
         >
-          <iframe
-            src={`${post.url}embed/`}
-            title={`${t('home.igSharedPost')} ${post.account}`}
-            loading="lazy"
-            className="h-full w-full border-0 bg-white"
+          <blockquote
+            className="instagram-media"
+            data-instgrm-permalink={post.url}
+            data-instgrm-version="14"
+            aria-label={`${t('home.igSharedPost')} ${post.account}`}
+            style={{
+              background: '#ffffff',
+              border: 0,
+              borderRadius: '12px',
+              boxShadow: '0 1px 5px rgba(15, 23, 42, 0.12)',
+              margin: '0 auto',
+              maxWidth: '540px',
+              minWidth: '326px',
+              padding: 0,
+              width: 'calc(100% - 2px)',
+            }}
           >
-            <a href={post.url} target="_blank" rel="noopener noreferrer">
-              {t('home.igSharedPost')} {post.account}
-            </a>
-          </iframe>
+            <div className="p-4">
+              <a href={post.url} target="_blank" rel="noopener noreferrer">
+                {t('home.igSharedPost')} {post.account}
+              </a>
+            </div>
+          </blockquote>
         </div>
       ))}
     </div>
