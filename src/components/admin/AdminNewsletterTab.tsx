@@ -27,6 +27,10 @@ import { NewsletterPostInput, useAppStore } from '@/store/AppContext';
 import { MediaItem, NewsletterPost } from '@/types';
 import { translateAllLanguages } from '@/utils/translator';
 import { formatItalianDate, getTodayIsoDate } from '@/utils/formatters';
+import {
+  isNewsletterApiConfigured,
+  sendNewsletterThroughApi,
+} from '@/utils/newsletterApi';
 
 interface PostFormState {
   title: string;
@@ -52,6 +56,7 @@ export function AdminNewsletterTab() {
   const {
     posts,
     subscribers,
+    adminSessionToken,
     createPost,
     updatePost,
     deletePost,
@@ -148,14 +153,30 @@ export function AdminNewsletterTab() {
       translations,
     };
 
-    if (editingId) {
-      updatePost(editingId, payload);
-      showToast(`Articolo "${form.title}" aggiornato${translationNote}!`);
-    } else {
-      createPost(payload);
-      showToast(`Articolo "${form.title}" pubblicato${translationNote}!`);
+    try {
+      if (editingId) {
+        await updatePost(editingId, payload);
+        showToast(`Articolo "${form.title}" aggiornato${translationNote}!`);
+      } else {
+        const createdPost = await createPost(payload);
+        if (isNewsletterApiConfigured()) {
+          const sendResult = await sendNewsletterThroughApi(
+            createdPost,
+            adminSessionToken || '',
+          );
+          showToast(
+            `${sendResult.message}${translationNote ? ` ${translationNote}` : ''}`,
+          );
+        } else {
+          showToast(
+            `Articolo "${form.title}" pubblicato${translationNote}! Invio email non configurato.`,
+          );
+        }
+      }
+      resetForm();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Salvataggio newsletter non riuscito.');
     }
-    resetForm();
   };
 
   const handleCopyAllEmails = async () => {
@@ -252,6 +273,7 @@ export function AdminNewsletterTab() {
               )}
             </div>
           </div>
+
 
           {showPreview ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50/75 p-5 sm:p-6 space-y-4">
@@ -607,7 +629,14 @@ export function AdminNewsletterTab() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeSubscriber(sub.id)}
+                    onClick={async () => {
+                      try {
+                        await removeSubscriber(sub.id);
+                        showToast('Iscritto rimosso dalla lista.');
+                      } catch (error) {
+                        showToast(error instanceof Error ? error.message : 'Rimozione iscritto non riuscita.');
+                      }
+                    }}
                     aria-label={`Rimuovi ${sub.email}`}
                     className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
                   >
@@ -635,12 +664,16 @@ export function AdminNewsletterTab() {
             : ''
         }
         onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (deleteTarget) {
-            deletePost(deleteTarget.id);
-            if (editingId === deleteTarget.id) resetForm();
-            showToast(`Post "${deleteTarget.title}" eliminato.`);
-            setDeleteTarget(null);
+            try {
+              await deletePost(deleteTarget.id);
+              if (editingId === deleteTarget.id) resetForm();
+              showToast(`Post "${deleteTarget.title}" eliminato.`);
+              setDeleteTarget(null);
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : 'Eliminazione post non riuscita.');
+            }
           }
         }}
       />

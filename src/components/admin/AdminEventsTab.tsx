@@ -162,14 +162,18 @@ export function AdminEventsTab() {
       translations,
     };
 
-    if (editingId) {
-      updateEvent(editingId, payload);
-      showToast(`Evento "${form.title}" aggiornato${translationNote}.`);
-    } else {
-      createEvent(payload);
-      showToast(`Nuovo evento "${form.title}" creato${translationNote}!`);
+    try {
+      if (editingId) {
+        await updateEvent(editingId, payload);
+        showToast(`Evento "${form.title}" aggiornato${translationNote}.`);
+      } else {
+        await createEvent(payload);
+        showToast(`Nuovo evento "${form.title}" creato${translationNote}!`);
+      }
+      resetForm();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Salvataggio evento non riuscito.');
     }
-    resetForm();
   };
 
   const sortedEvents = [...events].sort((a, b) => b.date.localeCompare(a.date));
@@ -572,12 +576,16 @@ export function AdminEventsTab() {
             : ''
         }
         onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (deleteTarget) {
-            deleteEvent(deleteTarget.id);
-            if (editingId === deleteTarget.id) resetForm();
-            showToast(`Evento "${deleteTarget.title}" eliminato.`);
-            setDeleteTarget(null);
+            try {
+              await deleteEvent(deleteTarget.id);
+              if (editingId === deleteTarget.id) resetForm();
+              showToast(`Evento "${deleteTarget.title}" eliminato.`);
+              setDeleteTarget(null);
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : 'Eliminazione evento non riuscita.');
+            }
           }
         }}
       />

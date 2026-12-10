@@ -11,13 +11,13 @@ import {
   Newspaper,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AdminEventsTab } from '@/components/admin/AdminEventsTab';
 import { AdminNewsletterTab } from '@/components/admin/AdminNewsletterTab';
 import { useAppStore } from '@/store/AppContext';
+import { isNewsletterApiConfigured } from '@/utils/newsletterApi';
 
 type AdminTab = 'events' | 'newsletter';
 
@@ -41,21 +41,13 @@ export function AdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-  const handleLogin = (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = loginAdmin(username, password);
+    const ok = await loginAdmin(username, password);
     if (!ok) {
-      setLoginError(
-        'Credenziali non valide. Usa le credenziali demo indicate nel box sottostante.',
-      );
+      setLoginError('Credenziali non valide o backend amministrazione non configurato.');
       return;
     }
-    setLoginError(null);
-  };
-
-  const fillDemoCredentials = () => {
-    setUsername('admin@roundnetforli.it');
-    setPassword('forli2026');
     setLoginError(null);
   };
 
@@ -99,7 +91,7 @@ export function AdminPage() {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin@roundnetforli.it"
+                placeholder="Username amministratore"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
               />
             </div>
@@ -152,30 +144,6 @@ export function AdminPage() {
           </form>
 
           {/* Test Credentials Card */}
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono font-bold uppercase tracking-wider text-emerald-800">
-                <Sparkles className="h-3.5 w-3.5" />
-                Credenziali Demo Test
-              </span>
-              <button
-                type="button"
-                onClick={fillDemoCredentials}
-                className="rounded-lg bg-white border border-emerald-300 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
-              >
-                Compila automatico
-              </button>
-            </div>
-            <div className="mt-2.5 space-y-1 font-mono text-slate-700">
-              <p>
-                User: <span className="font-bold text-slate-950">admin@roundnetforli.it</span> (o{' '}
-                <span className="font-bold text-slate-950">admin</span>)
-              </p>
-              <p>
-                Pass: <span className="font-bold text-slate-950">forli2026</span>
-              </p>
-            </div>
-          </div>
         </div>
       </div>
     );
@@ -200,14 +168,16 @@ export function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowResetConfirm(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Ripristina Dati Demo
-            </button>
+            {!isNewsletterApiConfigured() && (
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Ripristina Dati Demo
+              </button>
+            )}
 
             <Link
               to="/"

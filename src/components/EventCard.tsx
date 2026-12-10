@@ -7,9 +7,15 @@ import { formatItalianDate, formatShortItalianDate, isUpcomingEvent } from '@/ut
 
 interface EventCardProps {
   event: EventItem;
+  coverMediaOverride?: string;
+  coverAltOverride?: string;
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({
+  event,
+  coverMediaOverride,
+  coverAltOverride,
+}: EventCardProps) {
   const { lang, t } = useLanguage();
   const localized = lang !== 'it' ? event.translations?.[lang] : undefined;
   const displayTitle = localized?.title || event.title;
@@ -18,6 +24,7 @@ export function EventCard({ event }: EventCardProps) {
   const upcoming = isUpcomingEvent(event.date);
   const { day, month } = formatShortItalianDate(event.date);
   const coverMedia =
+    coverMediaOverride ??
     event.media.find((m) => m.type === 'image')?.url ??
     event.media.find((m) => m.posterUrl)?.posterUrl ??
     event.logoUrl;
@@ -35,7 +42,7 @@ export function EventCard({ event }: EventCardProps) {
         <div className="absolute inset-0 overflow-hidden">
           <ResolvedImage
             src={coverMedia}
-            alt={event.title}
+            alt={coverAltOverride ?? event.title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/10 to-black/25" />

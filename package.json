@@ -8,9 +8,11 @@
     "watch": "vite build --watch",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:firebase": "node --test functions/test/*.test.cjs"
   },
   "dependencies": {
+    "firebase": "11.10.0",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-router-dom": "^7.6.0"

@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   SEED_EVENTS,
   SEED_NEWSLETTER_POSTS,
-  SEED_STANDALONE_GALLERY,
   SEED_SUBSCRIBERS,
 } from '@/data/seedData';
 import {
@@ -13,23 +12,35 @@ import {
   Subscriber,
 } from '@/types';
 import { createId, getTodayIsoDate, isValidEmail } from '@/utils/formatters';
+import {
+  subscribeThroughApi,
+  isNewsletterApiConfigured,
+  loginAdminThroughApi,
+  logoutAdminThroughApi,
+  loadAdminSubscribers,
+  loadPublicFirebasePosts,
+  loadPublicFirebaseEvents,
+  createEventInFirebase,
+  updateEventInFirebase,
+  deleteEventInFirebase,
+  createPostInFirebase,
+  updatePostInFirebase,
+  deletePostInFirebase,
+  deleteSubscriberInFirebase,
+} from '@/utils/newsletterApi';
 
 const STORAGE_KEYS = {
   events: 'rf_events_v2',
   posts: 'rf_newsletter_posts_v3',
   subscribers: 'rf_subscribers_v1',
-  standaloneGallery: 'rf_standalone_gallery_v2',
-  adminSession: 'rf_admin_auth_v1',
 } as const;
-
-type StandaloneItem = MediaItem & { eventTitle?: string };
 
 interface StoreState {
   events: EventItem[];
   posts: NewsletterPost[];
   subscribers: Subscriber[];
-  standaloneGallery: StandaloneItem[];
   isAdminAuthenticated: boolean;
+  adminSessionToken: string | null;
 }
 
 export interface EventInput {
@@ -66,18 +77,19 @@ interface AppContextValue {
   subscribers: Subscriber[];
   galleryItems: GalleryDisplayItem[];
   isAdminAuthenticated: boolean;
+  adminSessionToken: string | null;
   storageWarning: string | null;
   clearStorageWarning: () => void;
-  loginAdmin: (username: string, password: string) => boolean;
+  loginAdmin: (username: string, password: string) => Promise<boolean>;
   logoutAdmin: () => void;
-  createEvent: (input: EventInput) => EventItem;
-  updateEvent: (id: string, input: EventInput) => EventItem | null;
-  deleteEvent: (id: string) => void;
-  createPost: (input: NewsletterPostInput) => NewsletterPost;
-  updatePost: (id: string, input: NewsletterPostInput) => NewsletterPost | null;
-  deletePost: (id: string) => void;
-  subscribeEmail: (email: string, source?: Subscriber['source']) => SubscribeResult;
-  removeSubscriber: (id: string) => void;
+  createEvent: (input: EventInput) => Promise<EventItem>;
+  updateEvent: (id: string, input: EventInput) => Promise<EventItem | null>;
+  deleteEvent: (id: string) => Promise<void>;
+  createPost: (input: NewsletterPostInput) => Promise<NewsletterPost>;
+  updatePost: (id: string, input: NewsletterPostInput) => Promise<NewsletterPost | null>;
+  deletePost: (id: string) => Promise<void>;
+  subscribeEmail: (email: string, source?: Subscriber['source']) => Promise<SubscribeResult>;
+  removeSubscriber: (id: string) => Promise<void>;
   resetDemoData: () => void;
 }
 
@@ -101,28 +113,17 @@ function loadInitialState(): StoreState {
     STORAGE_KEYS.subscribers,
     SEED_SUBSCRIBERS,
   );
-  const standaloneGallery = readJsonStorage<StandaloneItem[]>(
-    STORAGE_KEYS.standaloneGallery,
-    SEED_STANDALONE_GALLERY,
-  );
-
-  let isAdminAuthenticated = false;
-  if (typeof window !== 'undefined') {
-    try {
-      isAdminAuthenticated = window.localStorage.getItem(STORAGE_KEYS.adminSession) === 'true';
-    } catch {
-      isAdminAuthenticated = false;
-    }
-  }
-
+  const firebaseConfigured = isNewsletterApiConfigured();
   return {
     events: Array.isArray(events) ? events : SEED_EVENTS,
     posts: Array.isArray(posts) ? posts : SEED_NEWSLETTER_POSTS,
-    subscribers: Array.isArray(subscribers) ? subscribers : SEED_SUBSCRIBERS,
-    standaloneGallery: Array.isArray(standaloneGallery)
-      ? standaloneGallery
-      : SEED_STANDALONE_GALLERY,
-    isAdminAuthenticated,
+    subscribers: firebaseConfigured
+      ? []
+      : Array.isArray(subscribers)
+        ? subscribers
+        : SEED_SUBSCRIBERS,
+    isAdminAuthenticated: false,
+    adminSessionToken: null,
   };
 }
 
@@ -152,12 +153,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state.posts, persistKey]);
 
   useEffect(() => {
-    persistKey(STORAGE_KEYS.subscribers, state.subscribers);
+    if (!isNewsletterApiConfigured()) {
+      persistKey(STORAGE_KEYS.subscribers, state.subscribers);
+    }
   }, [state.subscribers, persistKey]);
-
-  useEffect(() => {
-    persistKey(STORAGE_KEYS.standaloneGallery, state.standaloneGallery);
-  }, [state.standaloneGallery, persistKey]);
 
   // Cross-tab synchronization so editing in /admin updates any open public tab live
   useEffect(() => {
@@ -169,36 +168,67 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  useEffect(() => {
+    if (!isNewsletterApiConfigured()) return;
+    let cancelled = false;
+    Promise.all([loadPublicFirebasePosts(), loadPublicFirebaseEvents()])
+      .then(([remotePosts, remoteEvents]) => {
+        if (cancelled) return;
+        setState((prev) => ({
+          ...prev,
+          posts: remotePosts,
+          events: remoteEvents,
+        }));
+      })
+      .catch(() => {
+        setStorageWarning('Impossibile caricare i contenuti da Firebase; mostrati i dati locali disponibili.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const clearStorageWarning = useCallback(() => setStorageWarning(null), []);
 
-  const loginAdmin = useCallback((username: string, password: string) => {
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
-    const isValid =
-      (cleanUser === 'admin@roundnetforli.it' || cleanUser === 'admin') &&
-      cleanPass === 'forli2026';
-
-    if (isValid) {
+  const loginAdmin = useCallback(
+    async (username: string, password: string): Promise<boolean> => {
+      const result = await loginAdminThroughApi(username, password);
+      if (!result.ok || !result.token) return false;
       try {
-        window.localStorage.setItem(STORAGE_KEYS.adminSession, 'true');
+        const remoteSubscribers = await loadAdminSubscribers();
+        setState((prev) => ({
+          ...prev,
+          subscribers: remoteSubscribers,
+          isAdminAuthenticated: true,
+          adminSessionToken: result.token ?? null,
+        }));
+        return true;
       } catch {
-        // Ignore storage errors for auth flag
+        try {
+          await logoutAdminThroughApi();
+        } catch {
+          setStorageWarning('Login annullato, ma la disconnessione Firebase non è stata completata.');
+        }
+        return false;
       }
-      setState((prev) => ({ ...prev, isAdminAuthenticated: true }));
-    }
-    return isValid;
-  }, []);
+    },
+    [],
+  );
 
-  const logoutAdmin = useCallback(() => {
+  const logoutAdmin = useCallback(async () => {
+    setState((prev) => ({
+      ...prev,
+      isAdminAuthenticated: false,
+      adminSessionToken: null,
+    }));
     try {
-      window.localStorage.removeItem(STORAGE_KEYS.adminSession);
+      await logoutAdminThroughApi();
     } catch {
-      // Ignore storage errors
+      setStorageWarning('Disconnessione Firebase non riuscita; riprova a chiudere la sessione.');
     }
-    setState((prev) => ({ ...prev, isAdminAuthenticated: false }));
   }, []);
 
-  const createEvent = useCallback((input: EventInput): EventItem => {
+  const createEvent = useCallback(async (input: EventInput): Promise<EventItem> => {
     const now = new Date().toISOString();
     const newEvent: EventItem = {
       id: createId('evt'),
@@ -215,6 +245,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updatedAt: now,
     };
 
+    if (isNewsletterApiConfigured()) await createEventInFirebase(newEvent);
     setState((prev) => ({
       ...prev,
       events: [newEvent, ...prev.events],
@@ -223,42 +254,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newEvent;
   }, []);
 
-  const updateEvent = useCallback((id: string, input: EventInput): EventItem | null => {
-    let updatedItem: EventItem | null = null;
+  const updateEvent = useCallback(async (id: string, input: EventInput): Promise<EventItem | null> => {
+    const existing = state.events.find((event) => event.id === id);
+    if (!existing) return null;
     const now = new Date().toISOString();
-
+    const updatedItem: EventItem = {
+      ...existing,
+      title: input.title.trim(),
+      date: input.date,
+      time: input.time?.trim() || undefined,
+      location: input.location?.trim() || existing.location,
+      category: input.category,
+      description: input.description.trim(),
+      logoUrl: input.logoUrl || existing.logoUrl,
+      media: input.media,
+      translations: input.translations ?? existing.translations,
+      updatedAt: now,
+    };
+    if (isNewsletterApiConfigured()) await updateEventInFirebase(updatedItem);
     setState((prev) => ({
       ...prev,
-      events: prev.events.map((ev) => {
-        if (ev.id !== id) return ev;
-        updatedItem = {
-          ...ev,
-          title: input.title.trim(),
-          date: input.date,
-          time: input.time?.trim() || undefined,
-          location: input.location?.trim() || ev.location,
-          category: input.category,
-          description: input.description.trim(),
-          logoUrl: input.logoUrl || ev.logoUrl,
-          media: input.media,
-          translations: input.translations ?? ev.translations,
-          updatedAt: now,
-        };
-        return updatedItem;
-      }),
+      events: prev.events.map((event) => event.id === id ? updatedItem : event),
     }));
-
     return updatedItem;
-  }, []);
+  }, [state.events]);
 
-  const deleteEvent = useCallback((id: string) => {
+  const deleteEvent = useCallback(async (id: string) => {
+    if (isNewsletterApiConfigured()) await deleteEventInFirebase(id);
     setState((prev) => ({
       ...prev,
       events: prev.events.filter((ev) => ev.id !== id),
     }));
   }, []);
 
-  const createPost = useCallback((input: NewsletterPostInput): NewsletterPost => {
+  const createPost = useCallback(async (input: NewsletterPostInput): Promise<NewsletterPost> => {
     const now = new Date().toISOString();
     const newPost: NewsletterPost = {
       id: createId('post'),
@@ -273,6 +302,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updatedAt: now,
     };
 
+    if (isNewsletterApiConfigured()) await createPostInFirebase(newPost);
     setState((prev) => ({
       ...prev,
       posts: [newPost, ...prev.posts],
@@ -282,35 +312,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updatePost = useCallback(
-    (id: string, input: NewsletterPostInput): NewsletterPost | null => {
-      let updated: NewsletterPost | null = null;
+    async (id: string, input: NewsletterPostInput): Promise<NewsletterPost | null> => {
+      const existing = state.posts.find((post) => post.id === id);
+      if (!existing) return null;
       const now = new Date().toISOString();
-
+      const updated: NewsletterPost = {
+        ...existing,
+        title: input.title.trim(),
+        publishedAt: input.publishedAt || existing.publishedAt,
+        author: input.author?.trim() || existing.author,
+        tag: input.tag?.trim() || existing.tag,
+        content: input.content.trim(),
+        media: input.media,
+        translations: input.translations ?? existing.translations,
+        updatedAt: now,
+      };
+      if (isNewsletterApiConfigured()) await updatePostInFirebase(updated);
       setState((prev) => ({
         ...prev,
-        posts: prev.posts.map((post) => {
-          if (post.id !== id) return post;
-          updated = {
-            ...post,
-            title: input.title.trim(),
-            publishedAt: input.publishedAt || post.publishedAt,
-            author: input.author?.trim() || post.author,
-            tag: input.tag?.trim() || post.tag,
-            content: input.content.trim(),
-            media: input.media,
-            translations: input.translations ?? post.translations,
-            updatedAt: now,
-          };
-          return updated;
-        }),
+        posts: prev.posts.map((post) => post.id === id ? updated : post),
       }));
-
       return updated;
     },
-    [],
+    [state.posts],
   );
 
-  const deletePost = useCallback((id: string) => {
+  const deletePost = useCallback(async (id: string) => {
+    if (isNewsletterApiConfigured()) await deletePostInFirebase(id);
     setState((prev) => ({
       ...prev,
       posts: prev.posts.filter((p) => p.id !== id),
@@ -318,7 +346,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const subscribeEmail = useCallback(
-    (email: string, source: Subscriber['source'] = 'home'): SubscribeResult => {
+    async (email: string, source: Subscriber['source'] = 'home'): Promise<SubscribeResult> => {
       const normalized = email.trim().toLowerCase();
       if (!isValidEmail(normalized)) {
         return {
@@ -331,10 +359,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         (sub) => sub.email.toLowerCase() === normalized,
       );
       if (exists) {
+        if (!isNewsletterApiConfigured()) {
+          return {
+            ok: true,
+            alreadySubscribed: true,
+            message: 'Sei già iscritto alla community Roundnet Forlì! Ti teniamo aggiornato.',
+          };
+        }
+      }
+
+      if (isNewsletterApiConfigured()) {
+        const apiResult = await subscribeThroughApi(normalized, source);
+        if (!apiResult.ok) return { ok: false, message: apiResult.message };
+        if (state.isAdminAuthenticated) {
+          try {
+            const remoteSubscribers = await loadAdminSubscribers();
+            setState((prev) => ({ ...prev, subscribers: remoteSubscribers }));
+          } catch {
+            setStorageWarning('Iscrizione ricevuta, ma non è stato possibile aggiornare la lista admin.');
+          }
+        }
         return {
           ok: true,
-          alreadySubscribed: true,
-          message: 'Sei già iscritto alla community Roundnet Forlì! Ti teniamo aggiornato.',
+          message: 'Iscrizione confermata! Benvenuto nella community di Roundnet Forlì.',
         };
       }
 
@@ -355,10 +402,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Iscrizione confermata! Benvenuto nella community di Roundnet Forlì.',
       };
     },
-    [state.subscribers],
+    [state.isAdminAuthenticated, state.subscribers],
   );
 
-  const removeSubscriber = useCallback((id: string) => {
+  const removeSubscriber = useCallback(async (id: string) => {
+    if (isNewsletterApiConfigured()) await deleteSubscriberInFirebase(id);
     setState((prev) => ({
       ...prev,
       subscribers: prev.subscribers.filter((s) => s.id !== id),
@@ -371,7 +419,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events: SEED_EVENTS,
       posts: SEED_NEWSLETTER_POSTS,
       subscribers: SEED_SUBSCRIBERS,
-      standaloneGallery: SEED_STANDALONE_GALLERY,
     }));
     setStorageWarning(null);
   }, []);
@@ -422,6 +469,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       subscribers: state.subscribers,
       galleryItems,
       isAdminAuthenticated: state.isAdminAuthenticated,
+      adminSessionToken: state.adminSessionToken,
       storageWarning,
       clearStorageWarning,
       loginAdmin,

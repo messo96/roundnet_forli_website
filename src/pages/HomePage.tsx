@@ -68,8 +68,10 @@ export function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('./images/hero-cta-bg.jpg')",
+            backgroundImage: "url('./images/home/dsc05484.webp')",
           }}
+          role="img"
+          aria-label="Giocatori Roundnet Forlì riuniti durante una partita all'aperto"
         />
         {/* Dark overlay per contrasto WCAG */}
         <div className="absolute inset-0 bg-slate-950/75" />
@@ -179,9 +181,32 @@ export function HomePage() {
             </div>
 
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {sortedEvents.slice(0, 6).map((event) => (
-                <EventCard key={event.id} event={event} />
-              ))}
+              {sortedEvents.slice(0, 6).map((event, index) => {
+                const realPhotos = [
+                  {
+                    src: './images/home/dsc05592.webp',
+                    alt: 'Giocatori Roundnet mentre si prepara uno scambio',
+                  },
+                  {
+                    src: './images/home/dsc05677.webp',
+                    alt: "Giocatori Roundnet impegnati in una partita all'aperto",
+                  },
+                  {
+                    src: './images/home/dsc05730.webp',
+                    alt: "Partita Roundnet e passaggio della pallina in difesa",
+                  },
+                ];
+                const override = realPhotos[index];
+
+                return (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    coverMediaOverride={override?.src}
+                    coverAltOverride={override?.alt}
+                  />
+                );
+              })}
             </div>
           </div>
         </section>
@@ -250,11 +275,19 @@ export function HomePage() {
                           className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer"
                         >
                           <div className="aspect-[16/10] w-full overflow-hidden">
-                            <MediaThumbnail
-                              item={media}
-                              className="h-full w-full"
-                              imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
+                            {idx === 0 ? (
+                              <img
+                                src="./images/home/dsc05730.webp"
+                                alt="Partita Roundnet Forlì con difesa e attacco a rete"
+                                className="h-full w-full object-cover object-[center_42%] transition-transform duration-500 group-hover:scale-105"
+                              />
+                            ) : (
+                              <MediaThumbnail
+                                item={media}
+                                className="h-full w-full"
+                                imgClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            )}
                           </div>
                           <span className="absolute top-3 right-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
                             <Maximize2 className="h-3.5 w-3.5" />

@@ -27,9 +27,9 @@ export function NewsletterSignupBox({
     message: string;
   }>({ type: 'idle', message: '' });
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = subscribeEmail(email, source);
+    const res = await subscribeEmail(email, source);
     if (!res.ok) {
       setStatus({ type: 'error', message: res.message });
       return;

@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+functions/lib/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.env.*
+!functions/.env.example
+.firebaserc
+*-service-account*.json
+service-account*.json
+migration/local-data.json
+migration/backups/
+
+# Editor and OS files
+.DS_Store
+*.log
