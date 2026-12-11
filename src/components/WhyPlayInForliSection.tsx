@@ -63,7 +63,7 @@ export function WhyPlayInForliSection({
           <div className="grid grid-cols-2 gap-4">
             {[
               { valore: '360°', desc: 'Spazio di gioco libero', colore: 'text-emerald-800' },
-              { valore: '2v2', desc: 'Giocatori per squadra', colore: 'text-sky-800' },
+              { valore: '2v2', desc: 'Formato di gioco', colore: 'text-sky-800' },
               { valore: '15 / 21pt', desc: 'Punti per vincere il set', colore: 'text-amber-800' },
               { valore: 'GRATIS', desc: 'Prima partecipazione', colore: 'text-slate-950' },
             ].map((s) => (
