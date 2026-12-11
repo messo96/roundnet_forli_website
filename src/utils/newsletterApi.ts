@@ -1,8 +1,10 @@
 import { EventItem, NewsletterPost, Subscriber } from '@/types';
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
+
+export const ALLOWED_ADMIN_EMAIL = 'rdnforli@gmail.com';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -52,22 +54,44 @@ export async function subscribeThroughApi(
   }
 }
 
-export async function loginAdminThroughApi(
-  username: string,
-  password: string,
-): Promise<{ ok: boolean; token?: string; message: string }> {
+export async function loginAdminWithGoogle(): Promise<{
+  ok: boolean;
+  token?: string;
+  message: string;
+}> {
   const firebase = getFirebase();
-  if (!firebase) return { ok: false, message: 'Backend amministrazione non configurato.' };
+  if (!firebase) {
+    return {
+      ok: false,
+      message: 'Backend amministrazione non configurato (variabili Firebase mancanti).',
+    };
+  }
   try {
-    const credential = await signInWithEmailAndPassword(firebase.auth, username, password);
-    const claims = await credential.user.getIdTokenResult(true);
-    if (claims.claims.admin !== true) {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({
+      login_hint: ALLOWED_ADMIN_EMAIL,
+      prompt: 'select_account',
+    });
+    const credential = await signInWithPopup(firebase.auth, provider);
+    const email = (credential.user.email ?? '').trim().toLowerCase();
+    if (!credential.user.emailVerified || email !== ALLOWED_ADMIN_EMAIL) {
       await signOut(firebase.auth);
-      return { ok: false, message: 'Account senza privilegi amministrativi.' };
+      return {
+        ok: false,
+        message: `Accesso negato: consentito solo con l’account Google ${ALLOWED_ADMIN_EMAIL}.`,
+      };
     }
-    return { ok: true, token: await credential.user.getIdToken(), message: 'Accesso autorizzato.' };
-  } catch {
-    return { ok: false, message: 'Backend amministrazione non disponibile.' };
+    return {
+      ok: true,
+      token: await credential.user.getIdToken(),
+      message: 'Accesso autorizzato.',
+    };
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return { ok: false, message: 'Finestra di accesso Google chiusa prima del completamento.' };
+    }
+    return { ok: false, message: 'Accesso Google non riuscito. Riprova.' };
   }
 }
 

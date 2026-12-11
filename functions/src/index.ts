@@ -30,9 +30,16 @@ type EventItem = {
   [key: string]: unknown;
 };
 
+const ALLOWED_ADMIN_EMAIL = "rdnforli@gmail.com";
+
 function requireAdmin(request: any): void {
-  if (!request.auth?.token?.admin) {
-    throw new HttpsError("permission-denied", "Admin access required.");
+  const email = String(request.auth?.token?.email ?? "").trim().toLowerCase();
+  const emailVerified = request.auth?.token?.email_verified === true;
+  if (!request.auth || !emailVerified || email !== ALLOWED_ADMIN_EMAIL) {
+    throw new HttpsError(
+      "permission-denied",
+      "Admin access restricted to rdnforli@gmail.com.",
+    );
   }
 }
 

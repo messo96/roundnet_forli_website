@@ -1,11 +1,9 @@
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   Calendar,
-  Eye,
-  EyeOff,
-  KeyRound,
+  Loader2,
   Lock,
   LogOut,
   Newspaper,
@@ -17,7 +15,30 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { AdminEventsTab } from '@/components/admin/AdminEventsTab';
 import { AdminNewsletterTab } from '@/components/admin/AdminNewsletterTab';
 import { useAppStore } from '@/store/AppContext';
-import { isNewsletterApiConfigured } from '@/utils/newsletterApi';
+import { ALLOWED_ADMIN_EMAIL, isNewsletterApiConfigured } from '@/utils/newsletterApi';
+
+function GoogleLogo({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
 
 type AdminTab = 'events' | 'newsletter';
 
@@ -35,20 +56,23 @@ export function AdminPage() {
   } = useAppStore();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('events');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    const ok = await loginAdmin(username, password);
-    if (!ok) {
-      setLoginError('Credenziali non valide o backend amministrazione non configurato.');
-      return;
-    }
+  const handleGoogleLogin = async () => {
     setLoginError(null);
+    setIsSigningIn(true);
+    try {
+      const res = await loginAdmin();
+      if (!res.ok) {
+        setLoginError(
+          res.message ?? `Accesso consentito solo con Google (${ALLOWED_ADMIN_EMAIL}).`,
+        );
+      }
+    } finally {
+      setIsSigningIn(false);
+    }
   };
 
   if (!isAdminAuthenticated) {
@@ -58,13 +82,13 @@ export function AdminPage() {
           <div className="flex flex-col items-center text-center">
             <div className="h-16 w-16 overflow-hidden rounded-2xl border-2 border-white bg-black p-1 shadow-md ring-1 ring-slate-200">
               <img
-                src="/logo-roundnet-forli.jpg"
+                src="./logo-roundnet-forli.jpg"
                 alt="Roundnet Forlì"
                 className="h-full w-full rounded-xl object-cover"
               />
             </div>
 
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-emerald-800 border border-emerald-200">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-emerald-900 border border-emerald-200">
               <Lock className="h-3.5 w-3.5" />
               Area Riservata
             </span>
@@ -72,58 +96,13 @@ export function AdminPage() {
             <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
               Accesso Redazione Admin
             </h1>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Gestisci eventi, gallerie multimediali, articoli e iscritti da desktop o smartphone.
+            <p className="mt-1.5 text-sm text-slate-700">
+              Accesso riservato esclusivamente all&apos;account Google{' '}
+              <span className="font-mono font-bold text-slate-950">{ALLOWED_ADMIN_EMAIL}</span>.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-7 space-y-4">
-            <div>
-              <label
-                htmlFor="admin-username"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-              >
-                Email o Username
-              </label>
-              <input
-                id="admin-username"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Username amministratore"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="admin-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-11 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
+          <div className="mt-7 space-y-4">
             {loginError && (
               <div
                 role="alert"
@@ -135,15 +114,24 @@ export function AdminPage() {
             )}
 
             <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#ffe135] px-5 py-3.5 font-display text-sm font-bold text-slate-950 hover:bg-[#facc15] active:scale-[0.99] transition-all cursor-pointer shadow-sm"
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={isSigningIn}
+              className="w-full inline-flex items-center justify-center gap-3 rounded-2xl border border-slate-300 bg-white px-5 py-3.5 font-display text-sm font-bold text-slate-950 hover:border-slate-400 hover:bg-slate-50 active:scale-[0.99] transition-all cursor-pointer shadow-sm disabled:opacity-60"
             >
-              <KeyRound className="h-4 w-4" />
-              Accedi alla Dashboard
+              {isSigningIn ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin text-emerald-800" />
+                  Accesso Google in corso...
+                </>
+              ) : (
+                <>
+                  <GoogleLogo className="h-5 w-5" />
+                  Accedi con Google ({ALLOWED_ADMIN_EMAIL})
+                </>
+              )}
             </button>
-          </form>
-
-          {/* Test Credentials Card */}
+          </div>
         </div>
       </div>
     );

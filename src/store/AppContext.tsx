@@ -15,7 +15,7 @@ import { createId, getTodayIsoDate, isValidEmail } from '@/utils/formatters';
 import {
   subscribeThroughApi,
   isNewsletterApiConfigured,
-  loginAdminThroughApi,
+  loginAdminWithGoogle,
   logoutAdminThroughApi,
   loadAdminSubscribers,
   loadPublicFirebasePosts,
@@ -80,7 +80,7 @@ interface AppContextValue {
   adminSessionToken: string | null;
   storageWarning: string | null;
   clearStorageWarning: () => void;
-  loginAdmin: (username: string, password: string) => Promise<boolean>;
+  loginAdmin: () => Promise<{ ok: boolean; message?: string }>;
   logoutAdmin: () => void;
   createEvent: (input: EventInput) => Promise<EventItem>;
   updateEvent: (id: string, input: EventInput) => Promise<EventItem | null>;
@@ -190,30 +190,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearStorageWarning = useCallback(() => setStorageWarning(null), []);
 
-  const loginAdmin = useCallback(
-    async (username: string, password: string): Promise<boolean> => {
-      const result = await loginAdminThroughApi(username, password);
-      if (!result.ok || !result.token) return false;
+  const loginAdmin = useCallback(async (): Promise<{ ok: boolean; message?: string }> => {
+    const result = await loginAdminWithGoogle();
+    if (!result.ok || !result.token) {
+      return { ok: false, message: result.message };
+    }
+    try {
+      const remoteSubscribers = await loadAdminSubscribers();
+      setState((prev) => ({
+        ...prev,
+        subscribers: remoteSubscribers,
+        isAdminAuthenticated: true,
+        adminSessionToken: result.token ?? null,
+      }));
+      return { ok: true };
+    } catch {
       try {
-        const remoteSubscribers = await loadAdminSubscribers();
-        setState((prev) => ({
-          ...prev,
-          subscribers: remoteSubscribers,
-          isAdminAuthenticated: true,
-          adminSessionToken: result.token ?? null,
-        }));
-        return true;
+        await logoutAdminThroughApi();
       } catch {
-        try {
-          await logoutAdminThroughApi();
-        } catch {
-          setStorageWarning('Login annullato, ma la disconnessione Firebase non è stata completata.');
-        }
-        return false;
+        setStorageWarning('Login annullato, ma la disconnessione Firebase non è stata completata.');
       }
-    },
-    [],
-  );
+      return {
+        ok: false,
+        message: 'Accesso rifiutato dal server o privilegi admin mancanti.',
+      };
+    }
+  }, []);
 
   const logoutAdmin = useCallback(async () => {
     setState((prev) => ({
