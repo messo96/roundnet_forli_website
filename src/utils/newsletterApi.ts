@@ -1,8 +1,14 @@
 import { EventItem, NewsletterPost, Subscriber } from '@/types';
 import { initializeApp, getApps } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { getFirestore, collection, getDocs } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  getFirestore,
+  setDoc,
+} from 'firebase/firestore';
 
 export const ALLOWED_ADMIN_EMAIL = 'rdnforli@gmail.com';
 
@@ -19,20 +25,24 @@ function getFirebase() {
   }
   const app = getApps()[0] ?? initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const functions = getFunctions(app);
-  return { app, auth, functions };
+  const db = getFirestore(app);
+  return { app, auth, db };
 }
 
-async function callAdmin<T>(name: string, data: object): Promise<T> {
-  const firebase = getFirebase();
-  if (!firebase) throw new Error('Backend amministrazione non configurato.');
-  try {
-    const callable = httpsCallable<object, T>(firebase.functions, name);
-    const result = await callable(data);
-    return result.data;
-  } catch {
-    throw new Error('Operazione Firebase non riuscita. Verifica la connessione e i privilegi admin.');
+function stripUndefined<T>(obj: T): T {
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripUndefined(item)) as unknown as T;
   }
+  if (obj && typeof obj === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return obj;
 }
 
 export function isNewsletterApiConfigured(): boolean {
@@ -45,12 +55,23 @@ export async function subscribeThroughApi(
 ): Promise<{ ok: boolean; message: string }> {
   const firebase = getFirebase();
   if (!firebase) return { ok: false, message: 'Backend newsletter non configurato.' };
+  const normalized = email.trim().toLowerCase();
+  const allowedSource =
+    source === 'home' || source === 'newsletter' || source === 'community'
+      ? source
+      : 'home';
+  const docId = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
   try {
-    const subscribe = httpsCallable(firebase.functions, 'subscribeNewsletter');
-    await subscribe({ email, source });
+    await setDoc(doc(firebase.db, 'subscribers', docId), {
+      id: docId,
+      email: normalized,
+      source: allowedSource,
+      subscribedAt: new Date().toISOString(),
+    });
     return { ok: true, message: 'Iscrizione confermata! Benvenuto nella community.' };
   } catch {
-    return { ok: false, message: 'Servizio newsletter temporaneamente non disponibile.' };
+    return { ok: false, message: 'Impossibile completare l’iscrizione su Firebase.' };
   }
 }
 
@@ -101,48 +122,80 @@ export async function logoutAdminThroughApi(): Promise<void> {
 }
 
 export async function createPostInFirebase(post: NewsletterPost): Promise<void> {
-  await callAdmin('createAdminPost', { post });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'posts', post.id), stripUndefined(post));
 }
 
 export async function updatePostInFirebase(post: NewsletterPost): Promise<void> {
-  await callAdmin('updateAdminPost', { post });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'posts', post.id), stripUndefined(post));
 }
 
 export async function deletePostInFirebase(postId: string): Promise<void> {
-  await callAdmin('deleteAdminPost', { postId });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await deleteDoc(doc(firebase.db, 'posts', postId));
 }
 
 export async function createEventInFirebase(event: EventItem): Promise<void> {
-  await callAdmin('createAdminEvent', { event });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'events', event.id), stripUndefined(event));
 }
 
 export async function updateEventInFirebase(event: EventItem): Promise<void> {
-  await callAdmin('updateAdminEvent', { event });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'events', event.id), stripUndefined(event));
 }
 
 export async function deleteEventInFirebase(eventId: string): Promise<void> {
-  await callAdmin('deleteAdminEvent', { eventId });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await deleteDoc(doc(firebase.db, 'events', eventId));
 }
 
 export async function loadAdminSubscribers(): Promise<Subscriber[]> {
-  const result = await callAdmin<{ subscribers: Subscriber[] }>('listAdminSubscribers', {});
-  return result.subscribers;
+  const firebase = getFirebase();
+  if (!firebase) return [];
+  const snapshot = await getDocs(collection(firebase.db, 'subscribers'));
+  const seen = new Set<string>();
+  const list: Subscriber[] = [];
+
+  for (const snap of snapshot.docs) {
+    const data = snap.data();
+    const email = String(data.email ?? '').trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    list.push({
+      id: snap.id,
+      email,
+      source:
+        data.source === 'newsletter' || data.source === 'community' ? data.source : 'home',
+      subscribedAt: toIsoString(data.subscribedAt),
+    });
+  }
+
+  return list.sort((a, b) => b.subscribedAt.localeCompare(a.subscribedAt));
 }
 
 export async function deleteSubscriberInFirebase(subscriberId: string): Promise<void> {
-  await callAdmin('deleteAdminSubscriber', { subscriberId });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await deleteDoc(doc(firebase.db, 'subscribers', subscriberId));
 }
 
 export async function loadPublicFirebasePosts(): Promise<NewsletterPost[]> {
   const firebase = getFirebase();
   if (!firebase) return [];
-  const db = getFirestore(firebase.app);
-  const snapshot = await getDocs(collection(db, 'posts'));
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
+  const snapshot = await getDocs(collection(firebase.db, 'posts'));
+  return snapshot.docs.map((snap) => {
+    const data = snap.data();
     return {
       ...data,
-      id: doc.id,
+      id: snap.id,
       createdAt: toIsoString(data.createdAt),
       updatedAt: toIsoString(data.updatedAt),
     } as NewsletterPost;
@@ -152,13 +205,12 @@ export async function loadPublicFirebasePosts(): Promise<NewsletterPost[]> {
 export async function loadPublicFirebaseEvents(): Promise<EventItem[]> {
   const firebase = getFirebase();
   if (!firebase) return [];
-  const db = getFirestore(firebase.app);
-  const snapshot = await getDocs(collection(db, 'events'));
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
+  const snapshot = await getDocs(collection(firebase.db, 'events'));
+  return snapshot.docs.map((snap) => {
+    const data = snap.data();
     return {
       ...data,
-      id: doc.id,
+      id: snap.id,
       createdAt: toIsoString(data.createdAt),
       updatedAt: toIsoString(data.updatedAt),
     } as EventItem;
@@ -179,26 +231,12 @@ function toIsoString(value: unknown): string {
 }
 
 export async function sendNewsletterThroughApi(
-  post: NewsletterPost,
-  adminToken: string,
+  _post: NewsletterPost,
+  _adminToken: string,
 ): Promise<{ ok: boolean; alreadySent?: boolean; sent?: number; failed?: number; message: string }> {
-  const firebase = getFirebase();
-  if (!firebase) return { ok: false, message: 'Backend newsletter non configurato.' };
-  if (!adminToken.trim()) return { ok: false, message: 'Sessione amministratore non disponibile.' };
-  try {
-    const send = httpsCallable(firebase.functions, 'sendAdminNewsletter');
-    const result = await send({ post });
-    const data = result.data as { alreadySent?: boolean; sent?: number; failed?: number; dryRun?: boolean };
-    if (data.alreadySent) return { ok: true, alreadySent: true, message: 'Newsletter già inviata: nessun invio duplicato.' };
-    return {
-      ok: true,
-      sent: data.sent,
-      failed: data.failed,
-      message: data.dryRun
-        ? `Test completato senza invio reale: ${data.sent ?? 0} destinatari simulati.`
-        : `Invio completato: ${data.sent ?? 0} inviati, ${data.failed ?? 0} errori.`,
-    };
-  } catch {
-    return { ok: false, message: 'Errore di connessione al backend newsletter.' };
-  }
+  return {
+    ok: false,
+    message:
+      'Invio email automatico disponibile solo attivando il piano Blaze (Cloud Functions). Puoi comunque copiare/esportare gli iscritti in CSV.',
+  };
 }

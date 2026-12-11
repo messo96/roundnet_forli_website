@@ -1,19 +1,100 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model (Firebase Spark Plan - No Cloud Functions)
+// ===============================================================
+//
+// Collection: events/{eventId}
+//   - Publicly readable calendar events and media galleries.
+//   - Writable only by verified admin.
+//
+// Collection: posts/{postId}
+//   - Publicly readable newsletter/community posts.
+//   - Writable only by verified admin.
+//
+// Collection: subscribers/{subscriberId}
+//   - Contains PII (email). Readable and deletable only by verified admin.
+//   - Publicly creatable (unauthenticated or authenticated) for newsletter signup.
+//   - Updates are disallowed.
+//   Fields:
+//     - id: string (required, 1..128 chars)
+//     - email: string (required, 1..253 chars, valid email format)
+//     - source: string (required, one of 'home', 'newsletter', 'community')
+//     - subscribedAt: string (required, 1..64 chars, ISO timestamp string)
+//
+// Collection: newsletterJobs/{jobId}
+//   - Locked down (no client read/write on Spark plan).
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'rdnforli@gmail.com';
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() > 0 &&
+        email.size() < 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidSubscriber(data) {
+      return hasOnlyAllowedFields(['id', 'email', 'source', 'subscribedAt']) &&
+        hasRequiredFields(['id', 'email', 'source', 'subscribedAt']) &&
+        data.id is string &&
+        data.id.size() > 0 &&
+        data.id.size() <= 128 &&
+        isValidEmail(data.email) &&
+        data.source is string &&
+        data.source in ['home', 'newsletter', 'community'] &&
+        data.subscribedAt is string &&
+        data.subscribedAt.size() > 0 &&
+        data.subscribedAt.size() <= 64;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
     match /events/{eventId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isAdmin();
     }
 
     match /posts/{postId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isAdmin();
     }
 
     match /subscribers/{subscriberId} {
-      allow read, write: if false;
+      allow create: if isValidSubscriber(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if false;
     }
 
     match /newsletterJobs/{jobId} {
