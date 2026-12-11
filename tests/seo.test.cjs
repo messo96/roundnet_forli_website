@@ -43,3 +43,13 @@ test("sitemap routes have crawlable static HTML with canonical URLs", () => {
     assert.ok(html.includes(`<link rel="canonical" href="${url.href}" />`), `${url.pathname} has a matching canonical URL`);
   }
 });
+
+test("ETS structured data is outside the inlined JavaScript bundle", () => {
+  const html = fs.readFileSync(path.join(root, "dist/ets/index.html"), "utf8");
+  const moduleScript = html.match(/<script\b(?=[^>]*\btype="module")[^>]*>([\s\S]*?)<\/script>/);
+  const structuredData = [...html.matchAll(/<script id="route-structured-data" type="application\/ld\+json">/g)];
+
+  assert.ok(moduleScript, "the route includes its application module");
+  assert.equal(structuredData.length, 1, "route metadata is emitted once");
+  assert.doesNotMatch(moduleScript[1], /<script id="route-structured-data"/);
+});

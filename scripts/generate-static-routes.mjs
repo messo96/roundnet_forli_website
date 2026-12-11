@@ -68,9 +68,12 @@ function createRouteHtml(route, metadata) {
     };
   }
   const schema = JSON.stringify(structuredData).replaceAll('<', '\\u003c');
+  const headClosePattern = /(\r?\n[ \t]*)<\/head>(?=(?:[ \t]*\r?\n)+[ \t]*<body\b)/;
+  if (!headClosePattern.test(html)) throw new Error('Could not locate the document head boundary.');
   return html.replace(
-    '</head>',
-    `<script id="route-structured-data" type="application/ld+json">${schema}</script>\n</head>`,
+    headClosePattern,
+    (_match, indentation) =>
+      `${indentation}<script id="route-structured-data" type="application/ld+json">${schema}</script>${indentation}</head>`,
   );
 }
 
