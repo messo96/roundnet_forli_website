@@ -70,8 +70,8 @@ const CLUBS: ClubLocation[] = [
     city: 'Bologna',
     region: 'Emilia-Romagna',
     name: 'Roundnet Club Bologna',
-    handle: '@roundnet_bologna',
-    instagramUrl: 'https://www.instagram.com/roundnet_bologna/',
+    handle: '@roundnetclubbologna',
+    instagramUrl: 'https://www.instagram.com/roundnetclubbologna/',
     leftPct: 35.8,
     topPct: 26.8,
     labelPosition: 'left',
@@ -169,9 +169,8 @@ function ClubLogo({ club }: { club: ClubLocation }) {
   if (club.logoUrl) {
     return (
       <div
-        className={`h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-300 p-0.5 shadow-sm ${
-          club.logoDarkBg ? 'bg-black' : 'bg-white'
-        }`}
+        className={`h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-300 p-0.5 shadow-sm ${club.logoDarkBg ? 'bg-black' : 'bg-white'
+          }`}
       >
         <img
           src={club.logoUrl}
@@ -256,9 +255,8 @@ export function ItalyClubsMap() {
                 left: `${club.leftPct}%`,
                 top: `${club.topPct}%`,
               }}
-              className={`group absolute -translate-x-1/2 -translate-y-1/2 inline-flex min-h-[24px] min-w-[24px] items-center justify-center cursor-pointer outline-none ${
-                isActive ? 'z-20' : 'z-10'
-              }`}
+              className={`group absolute -translate-x-1/2 -translate-y-1/2 inline-flex min-h-[24px] min-w-[24px] items-center justify-center cursor-pointer outline-none ${isActive ? 'z-20' : 'z-10'
+                }`}
             >
               {/* Alone pulsante sul club attivo (pointer-events-none per non bloccare i pin vicini) */}
               {isActive && (
@@ -270,13 +268,12 @@ export function ItalyClubsMap() {
 
               {/* Punto pin (Forlì resta sempre giallo come sede principale) */}
               <span
-                className={`relative block rounded-full border-2 border-slate-900 shadow-md transition-transform duration-200 ${
-                  isActive
+                className={`relative block rounded-full border-2 border-slate-900 shadow-md transition-transform duration-200 ${isActive
                     ? 'h-4 w-4 scale-110'
                     : club.id === 'forli'
                       ? 'h-3.5 w-3.5 group-hover:scale-125'
                       : 'h-3 w-3 group-hover:scale-125'
-                }`}
+                  }`}
                 style={{
                   backgroundColor:
                     club.id === 'forli'
@@ -289,11 +286,10 @@ export function ItalyClubsMap() {
 
               {/* Etichetta città (cliccabile e hoverabile) */}
               <span
-                className={`absolute whitespace-nowrap rounded-md px-1.5 py-0.5 font-sans text-[10px] font-extrabold shadow-xs transition-all cursor-pointer ${labelPosClasses} ${
-                  isActive
+                className={`absolute whitespace-nowrap rounded-md px-1.5 py-0.5 font-sans text-[10px] font-extrabold shadow-xs transition-all cursor-pointer ${labelPosClasses} ${isActive
                     ? 'bg-slate-950 text-white scale-105'
                     : 'bg-white/95 text-slate-800'
-                }`}
+                  }`}
               >
                 {club.city}
               </span>
