@@ -98,6 +98,19 @@ export interface TeamShirtProposal {
   updatedAt: string;
 }
 
+export interface TeamShirtListing {
+  id: string;
+  teamName: string;
+  description: string;
+  variants: string[];
+  priceLabel?: string;
+  photos?: string[];
+  status: 'approved';
+  orderable: true;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ETSOrder {
   id: string;
   kind: 'club' | 'team';

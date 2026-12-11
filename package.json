@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build && node scripts/generate-static-routes.mjs",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test:firebase": "node --test functions/test/*.test.cjs",
+    "test:firebase": "node --test tests/firebase.test.cjs",
+    "test:firestore-rules": "firebase emulators:exec --only firestore,auth --project demo-roundnet-ets \"node tests/firestore-rules.integration.cjs\"",
     "test:routes": "node --test tests/*.test.cjs"
   },
   "dependencies": {

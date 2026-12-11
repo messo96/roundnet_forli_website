@@ -12,10 +12,11 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { ETSOrder, ETSProduct, TeamShirtProposal } from '@/types';
+import { ETSOrder, ETSProduct, TeamShirtListing, TeamShirtProposal } from '@/types';
 import { isValidEmail } from '@/utils/formatters';
 import {
   isNewsletterApiConfigured,
+  getETSPublicSubmissionError,
   loadPublicETSProducts,
   loadPublicTeamProposals,
   submitETSOrderApi,
@@ -184,8 +185,8 @@ interface OrderFormState {
 
 export function ETSPage() {
   const [clubProducts, setClubProducts] = useState<ETSProduct[]>(() => readLocal<ETSProduct[]>('rf_ets_products', []));
-  const [teamListings, setTeamListings] = useState<TeamShirtProposal[]>([]);
-  const [selected, setSelected] = useState<{ kind: 'club' | 'team'; item: ETSProduct | TeamShirtProposal } | null>(null);
+  const [teamListings, setTeamListings] = useState<TeamShirtListing[]>([]);
+  const [selected, setSelected] = useState<{ kind: 'club' | 'team'; item: ETSProduct | TeamShirtListing } | null>(null);
   const [orderForm, setOrderForm] = useState<OrderFormState>({ name: '', email: '', variant: '', quantity: '1', note: '', consent: false });
   const [proposalForm, setProposalForm] = useState<ProposalFormState>({
     teamName: '',
@@ -326,8 +327,11 @@ export function ETSPage() {
       setFeedback({ type: 'ok', text: 'Richiesta registrata. Nessun pagamento è stato effettuato.' });
       setSelected(null);
       setOrderForm({ name: '', email: '', variant: '', quantity: '1', note: '', consent: false });
-    } catch {
-      setFeedback({ type: 'error', text: 'Non è stato possibile registrare la richiesta. Riprova.' });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: getETSPublicSubmissionError(error, 'Non è stato possibile registrare la richiesta. Riprova.'),
+      });
     } finally {
       setLoading(false);
     }
@@ -365,8 +369,11 @@ export function ETSPage() {
         photos: [],
       });
       setPhotoError(null);
-    } catch {
-      setProposalFeedback({ type: 'error', text: 'Invio non riuscito. Riprova.' });
+    } catch (error) {
+      setProposalFeedback({
+        type: 'error',
+        text: getETSPublicSubmissionError(error, 'Invio non riuscito. Riprova.'),
+      });
     } finally {
       setLoading(false);
     }

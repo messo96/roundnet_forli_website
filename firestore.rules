@@ -1,87 +1,195 @@
 rules_version = '2';
 
-// ===============================================================
-// Assumed Data Model
-// ===============================================================
-// ETS order/proposal writes and private admin reads use authenticated
-// Cloud Functions; the browser is denied direct access to private ETS data.
-//
-// Collection: events/{eventId}
-//   - Publicly readable calendar events and media galleries.
-//   - Writable only by verified admin.
-//
-// Collection: posts/{postId}
-//   - Publicly readable newsletter/community posts.
-//   - Writable only by verified admin.
-//
-// Collection: subscribers/{subscriberId}
-//   - Contains PII (email). Readable and deletable only by verified admin.
-//   - Publicly creatable (unauthenticated or authenticated) for newsletter signup.
-//   - Updates are disallowed.
-//   Fields:
-//     - id: string (required, 1..128 chars)
-//     - email: string (required, 1..253 chars, valid email format)
-//     - source: string (required, one of 'home', 'newsletter', 'community')
-//     - subscribedAt: string (required, 1..64 chars, ISO timestamp string)
-//
-// Collection: newsletterJobs/{jobId}
-//   - Locked down (no client read/write on Spark plan).
-//
-// ===============================================================
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // ===============================================================
-    // Helper Functions
-    // ===============================================================
-
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
     function isAdmin() {
       return request.auth != null &&
         request.auth.token.email_verified == true &&
         request.auth.token.email == 'rdnforli@gmail.com';
     }
 
-    function isValidEmail(email) {
-      return email is string &&
-        email.size() > 0 &&
-        email.size() < 254 &&
-        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    function isAnonymousUser() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
     }
 
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
     }
 
-    // ===============================================================
-    // Domain Validators
-    // ===============================================================
+    function isValidText(value, minLength, maxLength) {
+      return value is string &&
+        value.size() >= minLength &&
+        value.size() <= maxLength;
+    }
 
-    function isValidSubscriber(data) {
-      return hasOnlyAllowedFields(['id', 'email', 'source', 'subscribedAt']) &&
-        hasRequiredFields(['id', 'email', 'source', 'subscribedAt']) &&
-        data.id is string &&
-        data.id.size() > 0 &&
-        data.id.size() <= 128 &&
+    function isValidEmail(value) {
+      return isValidText(value, 3, 253) &&
+        value.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidVariants(value) {
+      return value is list && value.size() <= 20;
+    }
+
+    function isValidPhoto(value) {
+      return value is string &&
+        value.size() <= 245783 &&
+        value.matches("^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$");
+    }
+
+    function isValidPhotos(data) {
+      return !data.keys().hasAny(['photos']) ||
+        (data.photos is list &&
+          data.photos.size() <= 3 &&
+          (data.photos.size() < 1 || isValidPhoto(data.photos[0])) &&
+          (data.photos.size() < 2 || isValidPhoto(data.photos[1])) &&
+          (data.photos.size() < 3 || isValidPhoto(data.photos[2])));
+    }
+
+    function isValidAbuseLimit(data) {
+      return hasOnlyAllowedFields(data, ['lastOrderAt', 'lastProposalAt']) &&
+        hasRequiredFields(data, ['lastOrderAt', 'lastProposalAt']);
+    }
+
+    function isValidNewAbuseLimit(data) {
+      return isValidAbuseLimit(data) &&
+        ((data.lastOrderAt == request.time && data.lastProposalAt == null) ||
+          (data.lastProposalAt == request.time && data.lastOrderAt == null));
+    }
+
+    function isValidAbuseLimitUpdate(data, oldData) {
+      let changed = data.diff(oldData).affectedKeys();
+      return isValidAbuseLimit(data) &&
+        changed.size() == 1 &&
+        ((changed.hasAny(['lastOrderAt']) && data.lastOrderAt == request.time) ||
+          (changed.hasAny(['lastProposalAt']) && data.lastProposalAt == request.time));
+    }
+
+    function isCooldownElapsed(uid, field) {
+      let path = /databases/$(database)/documents/publicAbuseLimits/$(uid);
+      return !exists(path) ||
+        get(path).data.get(field, null) == null ||
+        request.time >= get(path).data.get(field, request.time) + duration.value(1, 'm');
+    }
+
+    function hasUpdatedAbuseLimit(uid, field) {
+      let path = /databases/$(database)/documents/publicAbuseLimits/$(uid);
+      return existsAfter(path) &&
+        getAfter(path).data.get(field, null) == request.time;
+    }
+
+    function isValidProposal(data, proposalId) {
+      return hasOnlyAllowedFields(data, [
+          'teamName', 'description', 'contactEmail', 'variants', 'priceLabel',
+          'photos', 'status', 'orderable', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'teamName', 'description', 'contactEmail', 'variants', 'photos',
+          'status', 'orderable', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidText(data.teamName, 1, 80) &&
+        isValidText(data.description, 1, 1000) &&
+        isValidEmail(data.contactEmail) &&
+        isValidVariants(data.variants) &&
+        (!data.keys().hasAny(['priceLabel']) || isValidText(data.priceLabel, 0, 100)) &&
+        isValidPhotos(data) &&
+        data.status == 'pending' &&
+        data.orderable == false &&
+        data.ownerUid == request.auth.uid &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time &&
+        proposalId.size() <= 100;
+    }
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'description', 'variants', 'priceLabel',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'name', 'description', 'variants', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidText(data.name, 1, 100) &&
+        isValidText(data.description, 1, 1000) &&
+        isValidVariants(data.variants) &&
+        (!data.keys().hasAny(['priceLabel']) || isValidText(data.priceLabel, 0, 100)) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidListing(data, listingId) {
+      return hasOnlyAllowedFields(data, [
+          'teamName', 'description', 'variants', 'priceLabel', 'photos',
+          'status', 'orderable', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'teamName', 'description', 'variants', 'photos', 'status',
+          'orderable', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidText(data.teamName, 1, 80) &&
+        isValidText(data.description, 1, 1000) &&
+        isValidVariants(data.variants) &&
+        (!data.keys().hasAny(['priceLabel']) || isValidText(data.priceLabel, 0, 100)) &&
+        isValidPhotos(data) &&
+        data.status == 'approved' &&
+        data.orderable == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time &&
+        listingId.size() <= 100;
+    }
+
+    function isAvailableVariant(variants, chosen) {
+      return variants is list &&
+        ((variants.size() == 0 && chosen == '') || variants.hasAny([chosen]));
+    }
+
+    function isOrderableItem(data) {
+      let productPath = /databases/$(database)/documents/etsProducts/$(data.itemId);
+      let listingPath = /databases/$(database)/documents/teamShirtListings/$(data.itemId);
+      return (data.kind == 'club' &&
+          exists(productPath) &&
+          get(productPath).data.active == true &&
+          data.itemName == get(productPath).data.name &&
+          isAvailableVariant(get(productPath).data.variants, data.variant)) ||
+        (data.kind == 'team' &&
+          exists(listingPath) &&
+          get(listingPath).data.status == 'approved' &&
+          get(listingPath).data.orderable == true &&
+          data.itemName == get(listingPath).data.teamName &&
+          isAvailableVariant(get(listingPath).data.variants, data.variant));
+    }
+
+    function isValidOrder(data, orderId) {
+      return hasOnlyAllowedFields(data, [
+          'kind', 'itemId', 'itemName', 'name', 'email', 'variant',
+          'quantity', 'note', 'consent', 'ownerUid', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'kind', 'itemId', 'itemName', 'name', 'email', 'variant',
+          'quantity', 'note', 'consent', 'ownerUid', 'createdAt'
+        ]) &&
+        data.kind in ['club', 'team'] &&
+        isValidText(data.itemId, 1, 100) &&
+        isValidText(data.itemName, 1, 100) &&
+        isValidText(data.name, 1, 100) &&
         isValidEmail(data.email) &&
-        data.source is string &&
-        data.source in ['home', 'newsletter', 'community'] &&
-        data.subscribedAt is string &&
-        data.subscribedAt.size() > 0 &&
-        data.subscribedAt.size() <= 64;
+        isValidText(data.variant, 0, 50) &&
+        data.quantity is int &&
+        data.quantity >= 1 &&
+        data.quantity <= 20 &&
+        isValidText(data.note, 0, 500) &&
+        data.consent == true &&
+        data.ownerUid == request.auth.uid &&
+        data.createdAt == request.time &&
+        orderId.size() <= 100 &&
+        isOrderableItem(data);
     }
-
-    // ===============================================================
-    // Collection Rules
-    // ===============================================================
 
     match /events/{eventId} {
       allow read: if true;
@@ -94,7 +202,18 @@ service cloud.firestore {
     }
 
     match /subscribers/{subscriberId} {
-      allow create: if isValidSubscriber(request.resource.data);
+      allow create: if request.resource.data.keys().hasOnly([
+          'id', 'email', 'source', 'subscribedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'id', 'email', 'source', 'subscribedAt'
+        ]) &&
+        request.resource.data.id is string &&
+        request.resource.data.id.size() > 0 &&
+        request.resource.data.id.size() <= 128 &&
+        isValidEmail(request.resource.data.email) &&
+        request.resource.data.source in ['home', 'newsletter', 'community'] &&
+        isValidText(request.resource.data.subscribedAt, 1, 64);
       allow read, delete: if isAdmin();
       allow update: if false;
     }
@@ -104,24 +223,56 @@ service cloud.firestore {
     }
 
     match /etsProducts/{productId} {
-      allow read, write: if false;
+      allow read: if isAdmin() || resource.data.active == true;
+      allow create: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
     }
 
     match /teamShirtProposals/{proposalId} {
-      allow read, write: if false;
+      allow read: if isAdmin();
+      allow create: if isValidProposal(request.resource.data, proposalId) &&
+        (isAdmin() ||
+          (isAnonymousUser() &&
+          isCooldownElapsed(request.auth.uid, 'lastProposalAt') &&
+          hasUpdatedAbuseLimit(request.auth.uid, 'lastProposalAt')));
+      allow update, delete: if isAdmin();
     }
 
     match /teamShirtListings/{listingId} {
-      allow read: if true;
-      allow write: if false;
+      allow read: if isAdmin() ||
+        (resource.data.status == 'approved' && resource.data.orderable == true);
+      allow create: if isAdmin() && isValidListing(request.resource.data, listingId);
+      allow update: if isAdmin() &&
+        isValidListing(request.resource.data, listingId) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
     }
 
     match /etsOrders/{orderId} {
-      allow read, write: if false;
+      allow read: if isAdmin();
+      allow create: if isValidOrder(request.resource.data, orderId) &&
+        (isAdmin() ||
+          (isAnonymousUser() &&
+          isCooldownElapsed(request.auth.uid, 'lastOrderAt') &&
+          hasUpdatedAbuseLimit(request.auth.uid, 'lastOrderAt')));
+      allow update, delete: if false;
     }
 
-    match /publicAbuseLimits/{limitId} {
-      allow read, write: if false;
+    match /publicAbuseLimits/{uid} {
+      allow get: if isAnonymousUser() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isAnonymousUser() &&
+        request.auth.uid == uid &&
+        isValidNewAbuseLimit(request.resource.data);
+      allow update: if isAnonymousUser() &&
+        request.auth.uid == uid &&
+        isValidAbuseLimitUpdate(request.resource.data, resource.data);
+      allow delete: if false;
     }
 
     match /{document=**} {

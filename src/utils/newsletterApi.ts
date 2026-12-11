@@ -1,15 +1,19 @@
-import { EventItem, ETSOrder, ETSProduct, NewsletterPost, Subscriber, TeamShirtProposal } from '@/types';
+import { EventItem, ETSOrder, ETSProduct, NewsletterPost, Subscriber, TeamShirtListing, TeamShirtProposal } from '@/types';
 import { initializeApp, getApps } from 'firebase/app';
-import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
+import { GoogleAuthProvider, getAuth, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
   doc,
   getDocs,
   getFirestore,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
   setDoc,
+  where,
 } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 
 export const ALLOWED_ADMIN_EMAIL = 'rdnforli@gmail.com';
 
@@ -27,8 +31,7 @@ function getFirebase() {
   const app = getApps()[0] ?? initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const functions = getFunctions(app);
-  return { app, auth, db, functions };
+  return { app, auth, db };
 }
 
 function stripUndefined<T>(obj: T): T {
@@ -47,11 +50,43 @@ function stripUndefined<T>(obj: T): T {
   return obj;
 }
 
-async function callAdmin<T>(name: string, data: object): Promise<T> {
+async function getPublicWriter() {
   const firebase = getFirebase();
   if (!firebase) throw new Error('Firebase non configurato.');
-  const callable = httpsCallable<object, T>(firebase.functions, name);
-  return (await callable(data)).data;
+  const user = firebase.auth.currentUser ?? (await signInAnonymously(firebase.auth)).user;
+  const isVerifiedAdmin =
+    user.emailVerified && (user.email ?? '').trim().toLowerCase() === ALLOWED_ADMIN_EMAIL;
+  if (!user.isAnonymous && !isVerifiedAdmin) {
+    throw new Error('Per inviare una richiesta ETS è necessaria una sessione anonima Firebase.');
+  }
+  return { firebase, user };
+}
+
+function assertSubmissionCooldown(value: unknown): void {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'toMillis' in value &&
+    typeof value.toMillis === 'function' &&
+    Date.now() - value.toMillis() < 60_000
+  ) {
+    throw new Error('Attendi almeno un minuto prima di inviare un’altra richiesta dello stesso tipo.');
+  }
+}
+
+export function getETSPublicSubmissionError(error: unknown, fallback: string): string {
+  const code =
+    error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  if (code === 'auth/operation-not-allowed') {
+    return 'Invio non disponibile: abilita l’accesso anonimo in Firebase Authentication.';
+  }
+  if (error instanceof Error && error.message.startsWith('Attendi almeno un minuto')) {
+    return error.message;
+  }
+  if (code === 'permission-denied') {
+    return 'Invio rifiutato dalle regole Firebase. Verifica la configurazione di Auth anonima e delle regole Firestore.';
+  }
+  return fallback;
 }
 
 export function isNewsletterApiConfigured(): boolean {
@@ -246,73 +281,294 @@ export async function sendNewsletterThroughApi(
   return {
     ok: false,
     message:
-      'Invio email automatico disponibile solo attivando il piano Blaze (Cloud Functions). Puoi comunque copiare/esportare gli iscritti in CSV.',
+      'Invio email automatico non configurato senza un servizio backend sicuro. Puoi comunque copiare/esportare gli iscritti in CSV.',
   };
 }
 
 export async function loadPublicETSProducts(): Promise<ETSProduct[]> {
-  const result = await callAdminPublic<{ products: ETSProduct[] }>('listPublicETSProducts', {});
-  return result.products;
-}
-
-export async function loadPublicTeamProposals(): Promise<TeamShirtProposal[]> {
   const firebase = getFirebase();
   if (!firebase) return [];
-  const db = getFirestore(firebase.app);
-  const snapshot = await getDocs(collection(db, 'teamShirtListings'));
+  const snapshot = await getDocs(
+    query(collection(firebase.db, 'etsProducts'), where('active', '==', true)),
+  );
   return snapshot.docs
-    .map((doc) => ({ ...doc.data(), id: doc.id, createdAt: toIsoString(doc.data().createdAt), updatedAt: toIsoString(doc.data().updatedAt) }) as TeamShirtProposal)
-    .filter((item) => item.status === 'approved' && item.orderable);
+    .map((item) => {
+      const data = item.data();
+      return {
+        id: item.id,
+        name: String(data.name ?? ''),
+        description: String(data.description ?? ''),
+        variants: Array.isArray(data.variants)
+          ? data.variants.filter((variant): variant is string => typeof variant === 'string')
+          : [],
+        priceLabel: typeof data.priceLabel === 'string' && data.priceLabel ? data.priceLabel : undefined,
+        active: data.active === true,
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function submitTeamProposalApi(proposal: Omit<TeamShirtProposal, 'id' | 'status' | 'orderable' | 'createdAt' | 'updatedAt'>): Promise<void> {
-  await callAdminPublic('submitTeamShirtProposal', { proposal });
+export async function loadPublicTeamProposals(): Promise<TeamShirtListing[]> {
+  const firebase = getFirebase();
+  if (!firebase) return [];
+  const snapshot = await getDocs(query(
+    collection(firebase.db, 'teamShirtListings'),
+    where('status', '==', 'approved'),
+    where('orderable', '==', true),
+  ));
+  return snapshot.docs
+    .map((item) => {
+      const data = item.data();
+      return {
+        id: item.id,
+        teamName: String(data.teamName ?? ''),
+        description: String(data.description ?? ''),
+        variants: Array.isArray(data.variants)
+          ? data.variants.filter((variant): variant is string => typeof variant === 'string')
+          : [],
+        priceLabel: typeof data.priceLabel === 'string' && data.priceLabel ? data.priceLabel : undefined,
+        photos: Array.isArray(data.photos)
+          ? data.photos.filter((photo): photo is string => typeof photo === 'string')
+          : [],
+        status: 'approved' as const,
+        orderable: true as const,
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    });
+}
+
+export async function submitTeamProposalApi(
+  proposal: Omit<TeamShirtProposal, 'id' | 'status' | 'orderable' | 'createdAt' | 'updatedAt'>,
+): Promise<void> {
+  const { firebase, user } = await getPublicWriter();
+  const proposalRef = doc(collection(firebase.db, 'teamShirtProposals'));
+  const limitRef = doc(firebase.db, 'publicAbuseLimits', user.uid);
+
+  await runTransaction(firebase.db, async (transaction) => {
+    const limitSnapshot = user.isAnonymous ? await transaction.get(limitRef) : null;
+    const limit = limitSnapshot?.data();
+    if (user.isAnonymous) assertSubmissionCooldown(limit?.lastProposalAt);
+
+    transaction.set(proposalRef, {
+      teamName: proposal.teamName.trim(),
+      description: proposal.description.trim(),
+      contactEmail: proposal.contactEmail.trim().toLowerCase(),
+      variants: proposal.variants.map((variant) => variant.trim()).filter(Boolean).slice(0, 20),
+      priceLabel: proposal.priceLabel?.trim() ?? '',
+      photos: proposal.photos ?? [],
+      status: 'pending',
+      orderable: false,
+      ownerUid: user.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (user.isAnonymous) {
+      transaction.set(limitRef, {
+        lastOrderAt: limit?.lastOrderAt ?? null,
+        lastProposalAt: serverTimestamp(),
+      });
+    }
+  });
 }
 
 export async function submitETSOrderApi(order: Omit<ETSOrder, 'id' | 'createdAt'>): Promise<void> {
-  await callAdminPublic('submitETSOrder', { order });
-}
+  const { firebase, user } = await getPublicWriter();
+  const orderRef = doc(collection(firebase.db, 'etsOrders'));
+  const itemRef = doc(
+    firebase.db,
+    order.kind === 'club' ? 'etsProducts' : 'teamShirtListings',
+    order.itemId,
+  );
+  const limitRef = doc(firebase.db, 'publicAbuseLimits', user.uid);
 
-async function callAdminPublic<T>(name: string, data: object): Promise<T> {
-  const firebase = getFirebase();
-  if (!firebase) throw new Error('Backend ETS non configurato.');
-  const callable = httpsCallable<object, T>(firebase.functions, name);
-  return (await callable(data)).data;
+  await runTransaction(firebase.db, async (transaction) => {
+    const limitSnapshot = user.isAnonymous ? await transaction.get(limitRef) : null;
+    const limit = limitSnapshot?.data();
+    if (user.isAnonymous) assertSubmissionCooldown(limit?.lastOrderAt);
+
+    const itemSnapshot = await transaction.get(itemRef);
+    if (!itemSnapshot.exists()) throw new Error('Questo articolo non è più disponibile.');
+    const item = itemSnapshot.data();
+    const isOrderable = order.kind === 'club'
+      ? item.active === true
+      : item.status === 'approved' && item.orderable === true;
+    const itemName = order.kind === 'club' ? item.name : item.teamName;
+    if (!isOrderable || typeof itemName !== 'string') {
+      throw new Error('Questo articolo non è più disponibile.');
+    }
+    const variants = Array.isArray(item.variants)
+      ? item.variants.filter((variant): variant is string => typeof variant === 'string')
+      : [];
+    if (
+      (variants.length > 0 && !variants.includes(order.variant)) ||
+      (variants.length === 0 && order.variant)
+    ) {
+      throw new Error('La variante selezionata non è disponibile.');
+    }
+
+    transaction.set(orderRef, {
+      kind: order.kind,
+      itemId: order.itemId,
+      itemName,
+      name: order.name.trim(),
+      email: order.email.trim().toLowerCase(),
+      variant: order.variant,
+      quantity: order.quantity,
+      note: order.note?.trim() ?? '',
+      consent: order.consent,
+      ownerUid: user.uid,
+      createdAt: serverTimestamp(),
+    });
+
+    if (user.isAnonymous) {
+      transaction.set(limitRef, {
+        lastOrderAt: serverTimestamp(),
+        lastProposalAt: limit?.lastProposalAt ?? null,
+      });
+    }
+  });
 }
 
 export async function createETSProductApi(product: ETSProduct): Promise<void> {
-  await callAdmin('createETSProduct', { product });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'etsProducts', product.id), {
+    name: product.name.trim(),
+    description: product.description.trim(),
+    variants: product.variants.map((variant) => variant.trim()).filter(Boolean).slice(0, 20),
+    priceLabel: product.priceLabel?.trim() ?? '',
+    active: product.active,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
 }
 export async function listAdminETSProductsApi(): Promise<ETSProduct[]> {
-  const result = await callAdmin<{ products: ETSProduct[] }>('listAdminETSProducts', {});
-  return result.products;
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  const snapshot = await getDocs(query(collection(firebase.db, 'etsProducts'), orderBy('createdAt', 'desc')));
+  return snapshot.docs.map((item) => {
+    const data = item.data();
+    return {
+      id: item.id,
+      name: String(data.name ?? ''),
+      description: String(data.description ?? ''),
+      variants: Array.isArray(data.variants)
+        ? data.variants.filter((variant): variant is string => typeof variant === 'string')
+        : [],
+      priceLabel: typeof data.priceLabel === 'string' && data.priceLabel ? data.priceLabel : undefined,
+      active: data.active === true,
+      createdAt: toIsoString(data.createdAt),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  });
 }
 export async function updateETSProductApi(product: ETSProduct): Promise<void> {
-  await callAdmin('updateETSProduct', { product });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(doc(firebase.db, 'etsProducts', product.id), {
+    name: product.name.trim(),
+    description: product.description.trim(),
+    variants: product.variants.map((variant) => variant.trim()).filter(Boolean).slice(0, 20),
+    priceLabel: product.priceLabel?.trim() ?? '',
+    active: product.active,
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
 }
 export async function deleteETSProductApi(productId: string): Promise<void> {
-  await callAdmin('deleteETSProduct', { productId });
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await deleteDoc(doc(firebase.db, 'etsProducts', productId));
 }
 export async function listAdminTeamProposalsApi(): Promise<TeamShirtProposal[]> {
-  const result = await callAdmin<{ proposals: TeamShirtProposal[] }>('listAdminTeamProposals', {});
-  return result.proposals;
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  const snapshot = await getDocs(query(
+    collection(firebase.db, 'teamShirtProposals'),
+    orderBy('createdAt', 'desc'),
+  ));
+  return snapshot.docs.map((item) => {
+    const data = item.data();
+    return {
+      id: item.id,
+      teamName: String(data.teamName ?? ''),
+      description: String(data.description ?? ''),
+      contactEmail: String(data.contactEmail ?? ''),
+      variants: Array.isArray(data.variants)
+        ? data.variants.filter((variant): variant is string => typeof variant === 'string')
+        : [],
+      priceLabel: typeof data.priceLabel === 'string' && data.priceLabel ? data.priceLabel : undefined,
+      photos: Array.isArray(data.photos)
+        ? data.photos.filter((photo): photo is string => typeof photo === 'string')
+        : [],
+      status: data.status === 'approved' || data.status === 'rejected' ? data.status : 'pending',
+      orderable: data.orderable === true,
+      createdAt: toIsoString(data.createdAt),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  });
 }
 export async function updateTeamProposalApi(proposal: TeamShirtProposal): Promise<void> {
-  await callAdmin('updateTeamShirtProposal', {
-    proposal: {
-      id: proposal.id,
-      teamName: proposal.teamName,
-      description: proposal.description,
-      contactEmail: proposal.contactEmail,
-      variants: proposal.variants,
-      priceLabel: proposal.priceLabel,
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  const proposalRef = doc(firebase.db, 'teamShirtProposals', proposal.id);
+  const listingRef = doc(firebase.db, 'teamShirtListings', proposal.id);
+
+  await runTransaction(firebase.db, async (transaction) => {
+    const proposalSnapshot = await transaction.get(proposalRef);
+    if (!proposalSnapshot.exists()) throw new Error('Proposta non trovata.');
+    const existing = proposalSnapshot.data();
+    const orderable = proposal.status === 'approved' && proposal.orderable;
+    const updated = {
+      teamName: proposal.teamName.trim(),
+      description: proposal.description.trim(),
+      variants: proposal.variants.map((variant) => variant.trim()).filter(Boolean).slice(0, 20),
+      priceLabel: proposal.priceLabel?.trim() ?? '',
+      photos: proposal.photos ?? [],
       status: proposal.status,
-      orderable: proposal.orderable,
-      updatedAt: proposal.updatedAt,
-    },
+      orderable,
+      updatedAt: serverTimestamp(),
+    };
+
+    transaction.update(proposalRef, updated);
+    if (orderable) {
+      transaction.set(listingRef, {
+        teamName: updated.teamName,
+        description: updated.description,
+        variants: updated.variants,
+        priceLabel: updated.priceLabel,
+        photos: updated.photos,
+        status: 'approved',
+        orderable: true,
+        createdAt: existing.createdAt ?? serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      transaction.delete(listingRef);
+    }
   });
 }
 export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
-  const result = await callAdmin<{ orders: ETSOrder[] }>('listAdminETSOrders', {});
-  return result.orders;
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  const snapshot = await getDocs(query(collection(firebase.db, 'etsOrders'), orderBy('createdAt', 'desc')));
+  return snapshot.docs.map((item) => {
+    const data = item.data();
+    return {
+      id: item.id,
+      kind: data.kind === 'team' ? 'team' : 'club',
+      itemId: String(data.itemId ?? ''),
+      itemName: String(data.itemName ?? ''),
+      name: String(data.name ?? ''),
+      email: String(data.email ?? ''),
+      variant: String(data.variant ?? ''),
+      quantity: Number(data.quantity ?? 1),
+      note: typeof data.note === 'string' && data.note ? data.note : undefined,
+      consent: data.consent === true,
+      createdAt: toIsoString(data.createdAt),
+    };
+  });
 }
