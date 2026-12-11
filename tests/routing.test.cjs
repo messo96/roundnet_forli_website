@@ -57,5 +57,10 @@ test("index migrates existing hash links to clean paths", () => {
     URL,
     window: { location, history },
   });
+
+  test("ETS route is declared in the application", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "../src/App.tsx"), "utf8");
+    assert.match(source, /path="\/ets"/);
+  });
   assert.equal(restoredPath, "/admin?lang=it");
 });

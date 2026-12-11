@@ -71,3 +71,42 @@ export interface GalleryDisplayItem extends MediaItem {
   postTitle?: string;
   resolvedCategory: EventCategory;
 }
+
+export interface ETSProduct {
+  id: string;
+  name: string;
+  description: string;
+  variants: string[];
+  priceLabel?: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamShirtProposal {
+  id: string;
+  teamName: string;
+  description: string;
+  contactEmail: string;
+  variants: string[];
+  priceLabel?: string;
+  imageUrl?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  orderable: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ETSOrder {
+  id: string;
+  kind: 'club' | 'team';
+  itemId: string;
+  itemName: string;
+  name: string;
+  email: string;
+  variant: string;
+  quantity: number;
+  note?: string;
+  consent: boolean;
+  createdAt: string;
+}

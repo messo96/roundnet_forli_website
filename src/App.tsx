@@ -10,6 +10,7 @@ import { NewsletterPage } from '@/pages/NewsletterPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { AppProvider } from '@/store/AppContext';
+import { ETSPage } from '@/pages/ETSPage';
 
 export function App() {
   return (
@@ -24,6 +25,7 @@ export function App() {
               <Route path="/galleria" element={<GalleryPage />} />
               <Route path="/newsletter" element={<NewsletterPage />} />
               <Route path="/come-si-gioca" element={<ComeSiGiocaPage />} />
+              <Route path="/ets" element={<ETSPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

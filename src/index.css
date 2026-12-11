@@ -115,6 +115,27 @@
   animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes etsGlitter {
+  0%, 100% { background-position: 0% 50%; filter: saturate(1); }
+  50% { background-position: 100% 50%; filter: saturate(1.25); }
+}
+
+.ets-nav-link {
+  background: linear-gradient(120deg, #ffe135 0%, #67e8f9 38%, #a78bfa 68%, #ffe135 100%);
+  background-size: 220% 220%;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 6px 18px rgba(103, 232, 249, 0.18);
+  animation: etsGlitter 5s ease-in-out infinite;
+}
+
+.ets-hero-grid {
+  background-image:
+    linear-gradient(135deg, rgba(255, 225, 53, 0.12) 1px, transparent 1px),
+    linear-gradient(45deg, rgba(103, 232, 249, 0.10) 1px, transparent 1px);
+  background-size: 26px 26px, 26px 26px;
+  mask-image: linear-gradient(to right, black, transparent 85%);
+}
+
 /* Fresh sunlit park court grid pattern */
 .bg-court-grid {
   background-image:

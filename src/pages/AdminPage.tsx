@@ -9,11 +9,13 @@ import {
   Newspaper,
   RotateCcw,
   ShieldCheck,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AdminEventsTab } from '@/components/admin/AdminEventsTab';
 import { AdminNewsletterTab } from '@/components/admin/AdminNewsletterTab';
+import { AdminETSTab } from '@/components/admin/AdminETSTab';
 import { useAppStore } from '@/store/AppContext';
 import { ALLOWED_ADMIN_EMAIL, isNewsletterApiConfigured } from '@/utils/newsletterApi';
 
@@ -40,7 +42,7 @@ function GoogleLogo({ className = 'h-5 w-5' }: { className?: string }) {
   );
 }
 
-type AdminTab = 'events' | 'newsletter';
+type AdminTab = 'events' | 'newsletter' | 'ets';
 
 export function AdminPage() {
   const {
@@ -214,7 +216,7 @@ export function AdminPage() {
         </div>
 
         {/* Mobile-Friendly Tabs Switcher */}
-        <div className="mt-6 grid grid-cols-2 gap-2.5 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs sm:grid-cols-3">
           <button
             type="button"
             onClick={() => setActiveTab('events')}
@@ -250,6 +252,19 @@ export function AdminPage() {
               {subscribers.length}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ets')}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-3 font-display text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'ets'
+                ? 'bg-[#ffe135] text-slate-950 shadow-xs'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
+            }`}
+          >
+            <Trophy className="h-4 w-4 shrink-0" />
+            <span>ETS Forlì</span>
+          </button>
         </div>
       </div>
 
@@ -268,7 +283,11 @@ export function AdminPage() {
 
       {/* Active Tab Content */}
       <div className="mt-8">
-        {activeTab === 'events' ? <AdminEventsTab /> : <AdminNewsletterTab />}
+        {activeTab === 'events'
+          ? <AdminEventsTab />
+          : activeTab === 'newsletter'
+            ? <AdminNewsletterTab />
+            : <AdminETSTab />}
       </div>
 
       <ConfirmModal

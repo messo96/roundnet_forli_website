@@ -19,6 +19,7 @@ const DICTIONARY = {
     'nav.gallery': 'Galleria',
     'nav.newsletter': 'Newsletter',
     'nav.howToPlay': 'Come si gioca',
+    'nav.ets': 'ETS Forlì',
     'brand.sub': 'Squadra & Community',
 
     // Hero Home
@@ -122,6 +123,7 @@ const DICTIONARY = {
     'nav.gallery': 'Gallery',
     'nav.newsletter': 'Newsletter',
     'nav.howToPlay': 'How to Play',
+    'nav.ets': 'ETS Forlì',
     'brand.sub': 'Team & Community',
 
     'hero.subtitle': '360° sport, open community, zero limits.',
@@ -216,6 +218,7 @@ const DICTIONARY = {
     'nav.gallery': 'Galerie',
     'nav.newsletter': 'Newsletter',
     'nav.howToPlay': 'Comment jouer',
+    'nav.ets': 'ETS Forlì',
     'brand.sub': 'Équipe & Communauté',
 
     'hero.subtitle': 'Sport à 360°, communauté ouverte, aucune limite.',
@@ -310,6 +313,7 @@ const DICTIONARY = {
     'nav.gallery': 'Galerie',
     'nav.newsletter': 'Newsletter',
     'nav.howToPlay': 'Spielregeln',
+    'nav.ets': 'ETS Forlì',
     'brand.sub': 'Team & Community',
 
     'hero.subtitle': '360°-Sport, offene Community, keine Grenzen.',

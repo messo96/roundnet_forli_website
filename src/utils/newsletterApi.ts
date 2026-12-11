@@ -1,4 +1,4 @@
-import { EventItem, NewsletterPost, Subscriber } from '@/types';
+import { EventItem, ETSOrder, ETSProduct, NewsletterPost, Subscriber, TeamShirtProposal } from '@/types';
 import { initializeApp, getApps } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
 import {
@@ -9,6 +9,7 @@ import {
   getFirestore,
   setDoc,
 } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 export const ALLOWED_ADMIN_EMAIL = 'rdnforli@gmail.com';
 
@@ -26,7 +27,8 @@ function getFirebase() {
   const app = getApps()[0] ?? initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  return { app, auth, db };
+  const functions = getFunctions(app);
+  return { app, auth, db, functions };
 }
 
 function stripUndefined<T>(obj: T): T {
@@ -43,6 +45,13 @@ function stripUndefined<T>(obj: T): T {
     return out as T;
   }
   return obj;
+}
+
+async function callAdmin<T>(name: string, data: object): Promise<T> {
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  const callable = httpsCallable<object, T>(firebase.functions, name);
+  return (await callable(data)).data;
 }
 
 export function isNewsletterApiConfigured(): boolean {
@@ -239,4 +248,59 @@ export async function sendNewsletterThroughApi(
     message:
       'Invio email automatico disponibile solo attivando il piano Blaze (Cloud Functions). Puoi comunque copiare/esportare gli iscritti in CSV.',
   };
+}
+
+export async function loadPublicETSProducts(): Promise<ETSProduct[]> {
+  const result = await callAdminPublic<{ products: ETSProduct[] }>('listPublicETSProducts', {});
+  return result.products;
+}
+
+export async function loadPublicTeamProposals(): Promise<TeamShirtProposal[]> {
+  const firebase = getFirebase();
+  if (!firebase) return [];
+  const db = getFirestore(firebase.app);
+  const snapshot = await getDocs(collection(db, 'teamShirtListings'));
+  return snapshot.docs
+    .map((doc) => ({ ...doc.data(), id: doc.id, createdAt: toIsoString(doc.data().createdAt), updatedAt: toIsoString(doc.data().updatedAt) }) as TeamShirtProposal)
+    .filter((item) => item.status === 'approved' && item.orderable);
+}
+
+export async function submitTeamProposalApi(proposal: Omit<TeamShirtProposal, 'id' | 'status' | 'orderable' | 'createdAt' | 'updatedAt'>): Promise<void> {
+  await callAdminPublic('submitTeamShirtProposal', { proposal });
+}
+
+export async function submitETSOrderApi(order: Omit<ETSOrder, 'id' | 'createdAt'>): Promise<void> {
+  await callAdminPublic('submitETSOrder', { order });
+}
+
+async function callAdminPublic<T>(name: string, data: object): Promise<T> {
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Backend ETS non configurato.');
+  const callable = httpsCallable<object, T>(firebase.functions, name);
+  return (await callable(data)).data;
+}
+
+export async function createETSProductApi(product: ETSProduct): Promise<void> {
+  await callAdmin('createETSProduct', { product });
+}
+export async function listAdminETSProductsApi(): Promise<ETSProduct[]> {
+  const result = await callAdmin<{ products: ETSProduct[] }>('listAdminETSProducts', {});
+  return result.products;
+}
+export async function updateETSProductApi(product: ETSProduct): Promise<void> {
+  await callAdmin('updateETSProduct', { product });
+}
+export async function deleteETSProductApi(productId: string): Promise<void> {
+  await callAdmin('deleteETSProduct', { productId });
+}
+export async function listAdminTeamProposalsApi(): Promise<TeamShirtProposal[]> {
+  const result = await callAdmin<{ proposals: TeamShirtProposal[] }>('listAdminTeamProposals', {});
+  return result.proposals;
+}
+export async function updateTeamProposalApi(proposal: TeamShirtProposal): Promise<void> {
+  await callAdmin('updateTeamShirtProposal', { proposal });
+}
+export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
+  const result = await callAdmin<{ orders: ETSOrder[] }>('listAdminETSOrders', {});
+  return result.orders;
 }

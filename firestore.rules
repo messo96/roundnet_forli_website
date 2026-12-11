@@ -1,8 +1,10 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (Firebase Spark Plan - No Cloud Functions)
+// Assumed Data Model
 // ===============================================================
+// ETS order/proposal writes and private admin reads use authenticated
+// Cloud Functions; the browser is denied direct access to private ETS data.
 //
 // Collection: events/{eventId}
 //   - Publicly readable calendar events and media galleries.
@@ -98,6 +100,27 @@ service cloud.firestore {
     }
 
     match /newsletterJobs/{jobId} {
+      allow read, write: if false;
+    }
+
+    match /etsProducts/{productId} {
+      allow read, write: if false;
+    }
+
+    match /teamShirtProposals/{proposalId} {
+      allow read, write: if false;
+    }
+
+    match /teamShirtListings/{listingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /etsOrders/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /publicAbuseLimits/{limitId} {
       allow read, write: if false;
     }
 

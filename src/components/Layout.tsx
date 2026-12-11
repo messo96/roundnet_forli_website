@@ -9,6 +9,7 @@ const NAV_LINKS: { to: string; key: TranslationKey }[] = [
   { to: '/galleria', key: 'nav.gallery' },
   { to: '/newsletter', key: 'nav.newsletter' },
   { to: '/come-si-gioca', key: 'nav.howToPlay' },
+  { to: '/ets', key: 'nav.ets' },
 ];
 
 function InstagramIcon({ className = 'h-5 w-5' }: { className?: string }) {
@@ -93,7 +94,7 @@ export function Layout() {
                   to={link.to}
                   end={link.to === '/'}
                   className={({ isActive }) =>
-                    `rounded-full px-3.5 py-2 text-sm font-bold transition-all ${isActive
+                    `rounded-full px-3.5 py-2 text-sm font-bold transition-all ${link.to === '/ets' ? 'ets-nav-link' : ''} ${isActive
                       ? 'bg-[#ffe135] text-slate-950 shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                     }`
@@ -180,7 +181,7 @@ export function Layout() {
                   to={link.to}
                   end={link.to === '/'}
                   className={({ isActive }) =>
-                    `flex items-center justify-between rounded-2xl px-4 py-3.5 font-display text-base font-bold transition-colors ${isActive
+                    `flex items-center justify-between rounded-2xl px-4 py-3.5 font-display text-base font-bold transition-colors ${link.to === '/ets' ? 'ets-nav-link' : ''} ${isActive
                       ? 'bg-[#ffe135] text-slate-950 shadow-sm'
                       : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
                     }`
