@@ -1,4 +1,15 @@
 {
   "indexes": [],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "teamShirtProposals",
+      "fieldPath": "photos",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "teamShirtListings",
+      "fieldPath": "photos",
+      "indexes": []
+    }
+  ]
 }

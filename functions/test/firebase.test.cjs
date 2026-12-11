@@ -97,3 +97,34 @@ test("ETS offline preview never persists order or proposal contact data", () => 
   assert.match(source, /La richiesta non è stata inviata e i dati non sono stati salvati/);
   assert.match(source, /La proposta non è stata inviata e i dati non sono stati salvati/);
 });
+
+test("ETS shirt proposals validate compressed photos and exclude them from indexes", () => {
+  const functions = fs.readFileSync(path.resolve(__dirname, "../src/index.ts"), "utf8");
+  assert.match(functions, /MAX_TEAM_SHIRT_PHOTO_COUNT = 3/);
+  assert.match(functions, /MAX_TEAM_SHIRT_PHOTO_BYTES = 180 \* 1024/);
+  assert.match(functions, /MAX_TEAM_SHIRT_PHOTO_DIMENSION = 1200/);
+  assert.match(functions, /data:image\/jpeg;base64,/);
+  assert.match(functions, /function jpegDimensions\(bytes: Buffer\)/);
+  assert.match(functions, /bytes\[0\] !== 0xff/);
+  assert.match(functions, /const photos = boundedProposalPhotos\(proposal\?\.photos\)/);
+  assert.match(functions, /photos: boundedProposalPhotos\(data\.photos\)/);
+
+  const indexes = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../firestore.indexes.json"), "utf8"));
+  for (const collectionGroup of ["teamShirtProposals", "teamShirtListings"]) {
+    assert.ok(indexes.fieldOverrides.some((override) => (
+      override.collectionGroup === collectionGroup
+      && override.fieldPath === "photos"
+      && override.indexes.length === 0
+    )), `${collectionGroup}.photos is not indexed`);
+  }
+});
+
+test("ETS shirt photos are compressed in the browser and shown to moderators", () => {
+  const page = fs.readFileSync(path.resolve(__dirname, "../../src/pages/ETSPage.tsx"), "utf8");
+  const admin = fs.readFileSync(path.resolve(__dirname, "../../src/components/admin/AdminETSTab.tsx"), "utf8");
+  assert.match(page, /MAX_TEAM_SHIRT_PHOTOS = 3/);
+  assert.match(page, /canvas\.toBlob\(resolve, 'image\/jpeg', quality\)/);
+  assert.match(page, /photos: proposalForm\.photos/);
+  assert.match(page, /Foto \$\{index \+ 1\} della maglia di \$\{listing\.teamName\}/);
+  assert.match(admin, /Foto \$\{index \+ 1\} proposta da \$\{proposal\.teamName\}/);
+});

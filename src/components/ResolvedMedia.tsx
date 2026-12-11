@@ -116,7 +116,7 @@ export function MediaPlayer({ item, className = '', autoPlay = false }: MediaPla
     >
       <track
         kind="captions"
-        src="./videos/captions-it.vtt"
+        src="/videos/captions-it.vtt"
         srcLang="it"
         label="Italiano"
         default

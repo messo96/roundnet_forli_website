@@ -68,7 +68,7 @@ export function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('./images/home/dsc05484.webp')",
+            backgroundImage: "url('/images/home/dsc05484.webp')",
           }}
           role="img"
           aria-label="Giocatori Roundnet Forlì riuniti durante una partita all'aperto"
@@ -86,7 +86,7 @@ export function HomePage() {
               {/* Logo */}
               <div className="mx-auto lg:mx-0 mb-6 h-20 w-20 overflow-hidden rounded-2xl border-2 border-white/30 bg-black/50 p-1 shadow-xl backdrop-blur-sm">
                 <img
-                  src="./logo-roundnet-forli.jpg"
+                  src="/logo-roundnet-forli.jpg"
                   alt="Roundnet Forlì"
                   className="h-full w-full rounded-xl object-cover"
                 />
@@ -277,7 +277,7 @@ export function HomePage() {
                           <div className="aspect-[16/10] w-full overflow-hidden">
                             {idx === 0 ? (
                               <img
-                                src="./images/home/dsc05730.webp"
+                                src="/images/home/dsc05730.webp"
                                 alt="Partita Roundnet Forlì con difesa e attacco a rete"
                                 className="h-full w-full object-cover object-[center_42%] transition-transform duration-500 group-hover:scale-105"
                               />

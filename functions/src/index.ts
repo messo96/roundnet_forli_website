@@ -216,6 +216,77 @@ function boundedVariants(value: unknown): string[] {
   return value.slice(0, 20).map((variant) => boundedText(variant, 50, "Variant", true));
 }
 
+const MAX_TEAM_SHIRT_PHOTO_COUNT = 3;
+const MAX_TEAM_SHIRT_PHOTO_DATA_URL_LENGTH = 246_000;
+const MAX_TEAM_SHIRT_PHOTO_BYTES = 180 * 1024;
+const MAX_TEAM_SHIRT_PHOTO_DIMENSION = 1200;
+const TEAM_SHIRT_PHOTO_PREFIX = "data:image/jpeg;base64,";
+const JPEG_START_OF_FRAME_MARKERS = new Set([
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+]);
+
+function jpegDimensions(bytes: Buffer): { width: number; height: number } | null {
+  let offset = 2;
+  while (offset + 1 < bytes.length) {
+    if (bytes[offset] !== 0xff) return null;
+    while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+    const marker = bytes[offset];
+    offset += 1;
+    if (marker === 0xda || marker === 0xd9) return null;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+    if (offset + 2 > bytes.length) return null;
+
+    const segmentLength = bytes.readUInt16BE(offset);
+    if (segmentLength < 2 || offset + segmentLength > bytes.length) return null;
+    if (JPEG_START_OF_FRAME_MARKERS.has(marker)) {
+      if (segmentLength < 8) return null;
+      return {
+        height: bytes.readUInt16BE(offset + 3),
+        width: bytes.readUInt16BE(offset + 5),
+      };
+    }
+    offset += segmentLength;
+  }
+  return null;
+}
+
+function boundedProposalPhotos(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_TEAM_SHIRT_PHOTO_COUNT) {
+    throw new HttpsError("invalid-argument", "At most three shirt photos are allowed.");
+  }
+  return value.map((photo) => {
+    if (
+      typeof photo !== "string" ||
+      photo.length > MAX_TEAM_SHIRT_PHOTO_DATA_URL_LENGTH ||
+      !photo.startsWith(TEAM_SHIRT_PHOTO_PREFIX)
+    ) {
+      throw new HttpsError("invalid-argument", "Invalid shirt photo.");
+    }
+    const base64 = photo.slice(TEAM_SHIRT_PHOTO_PREFIX.length);
+    if (!base64 || base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+      throw new HttpsError("invalid-argument", "Invalid shirt photo encoding.");
+    }
+    const bytes = Buffer.from(base64, "base64");
+    const dimensions = jpegDimensions(bytes);
+    if (
+      bytes.length > MAX_TEAM_SHIRT_PHOTO_BYTES ||
+      !dimensions ||
+      dimensions.width < 1 ||
+      dimensions.width > MAX_TEAM_SHIRT_PHOTO_DIMENSION ||
+      dimensions.height < 1 ||
+      dimensions.height > MAX_TEAM_SHIRT_PHOTO_DIMENSION ||
+      bytes[0] !== 0xff ||
+      bytes[1] !== 0xd8 ||
+      bytes[2] !== 0xff ||
+      bytes.toString("base64") !== base64
+    ) {
+      throw new HttpsError("invalid-argument", "Shirt photo must be a compressed JPEG under 180 KB.");
+    }
+    return photo;
+  });
+}
+
 async function publicAntiAbuse(request: any, kind: string): Promise<void> {
   const source = String(request.rawRequest?.ip ?? request.rawRequest?.headers?.["x-forwarded-for"] ?? "unknown");
   const key = createHash("sha256").update(`${kind}:${source}`).digest("hex").slice(0, 40);
@@ -328,12 +399,14 @@ export const submitTeamShirtProposal = onCall(async (request) => {
   const teamName = boundedText(proposal?.teamName, 80, "Team name", true);
   const description = boundedText(proposal?.description, 1000, "Description", true);
   const contactEmail = normalizeEmail(proposal?.contactEmail);
+  const photos = boundedProposalPhotos(proposal?.photos);
   await db.collection("teamShirtProposals").add({
     teamName,
     description,
     contactEmail,
     variants: boundedVariants(proposal?.variants),
     priceLabel: boundedText(proposal?.priceLabel, 100, "Price"),
+    photos,
     status: "pending",
     orderable: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -356,6 +429,7 @@ export const listAdminTeamProposals = onCall(async (request) => {
       contactEmail: String(data.contactEmail ?? ""),
       variants: Array.isArray(data.variants) ? data.variants : [],
       priceLabel: typeof data.priceLabel === "string" ? data.priceLabel : undefined,
+      photos: boundedProposalPhotos(data.photos),
       status: data.status === "approved" || data.status === "rejected" ? data.status : "pending",
       orderable: data.orderable === true,
       createdAt: createdAt?.toISOString() ?? new Date(0).toISOString(),
@@ -384,6 +458,7 @@ export const updateTeamShirtProposal = onCall(async (request) => {
       description: boundedText(proposal.description ?? data?.description, 1000, "Description", true),
       variants: boundedVariants(proposal.variants ?? data?.variants),
       priceLabel: boundedText(proposal.priceLabel ?? data?.priceLabel, 100, "Price"),
+      photos: boundedProposalPhotos(proposal.photos ?? data?.photos),
       status,
       orderable: isOrderable,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -397,6 +472,7 @@ export const updateTeamShirtProposal = onCall(async (request) => {
         description: updated.description,
         variants: updated.variants,
         priceLabel: updated.priceLabel || null,
+        photos: updated.photos,
         status: "approved",
         orderable: true,
         createdAt: data?.createdAt ?? admin.firestore.FieldValue.serverTimestamp(),

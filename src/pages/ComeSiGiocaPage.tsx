@@ -69,7 +69,7 @@ export function ComeSiGiocaPage() {
             {/* GIF animata regole + setup */}
             <div className="flex justify-center">
               <img
-                src="./images/come-si-gioca.gif"
+                src="/images/come-si-gioca.gif"
                 alt="Animazione regole Roundnet: servizio, max 3 tocchi, gioco a 360° e punto"
                 className="w-full max-w-[430px] rounded-3xl border border-slate-200 shadow-lg bg-white"
               />

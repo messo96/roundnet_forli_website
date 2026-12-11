@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "watch": "vite build --watch",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/generate-static-routes.mjs",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test:firebase": "node --test functions/test/*.test.cjs",

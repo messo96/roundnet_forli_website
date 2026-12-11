@@ -298,7 +298,19 @@ export async function listAdminTeamProposalsApi(): Promise<TeamShirtProposal[]> 
   return result.proposals;
 }
 export async function updateTeamProposalApi(proposal: TeamShirtProposal): Promise<void> {
-  await callAdmin('updateTeamShirtProposal', { proposal });
+  await callAdmin('updateTeamShirtProposal', {
+    proposal: {
+      id: proposal.id,
+      teamName: proposal.teamName,
+      description: proposal.description,
+      contactEmail: proposal.contactEmail,
+      variants: proposal.variants,
+      priceLabel: proposal.priceLabel,
+      status: proposal.status,
+      orderable: proposal.orderable,
+      updatedAt: proposal.updatedAt,
+    },
+  });
 }
 export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
   const result = await callAdmin<{ orders: ETSOrder[] }>('listAdminETSOrders', {});

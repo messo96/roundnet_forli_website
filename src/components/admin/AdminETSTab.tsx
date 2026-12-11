@@ -213,7 +213,23 @@ export function AdminETSTab() {
         <div className="mt-4 space-y-3">
           {proposals.map((proposal) => (
             <article key={proposal.id} className="grid gap-3 rounded-2xl border border-slate-200 p-4 lg:grid-cols-[1fr_auto]">
-              <div><p className="font-bold">{proposal.teamName} <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] uppercase">{proposal.status}</span></p><p className="mt-1 text-sm text-slate-600">{proposal.description}</p><p className="mt-1 text-xs text-slate-500">{proposal.contactEmail} · {proposal.variants.join(', ') || 'Nessuna variante'} {proposal.priceLabel ? `· ${proposal.priceLabel}` : ''}</p></div>
+              <div>
+                <p className="font-bold">{proposal.teamName} <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] uppercase">{proposal.status}</span></p>
+                <p className="mt-1 text-sm text-slate-600">{proposal.description}</p>
+                <p className="mt-1 text-xs text-slate-500">{proposal.contactEmail} · {proposal.variants.join(', ') || 'Nessuna variante'} {proposal.priceLabel ? `· ${proposal.priceLabel}` : ''}</p>
+                {proposal.photos?.length ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {proposal.photos.map((photo, index) => (
+                      <img
+                        key={`${proposal.id}-photo-${index}`}
+                        src={photo}
+                        alt={`Foto ${index + 1} proposta da ${proposal.teamName}`}
+                        className="h-20 w-20 rounded-xl border border-slate-200 object-cover"
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => editProposal(proposal)} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"><Edit3 className="mr-1 inline h-3.5 w-3.5" />Modifica</button>
                 {proposal.status !== 'approved' && <button type="button" onClick={() => moderateProposal(proposal, 'approved', true)} className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><Check className="mr-1 inline h-3.5 w-3.5" />Approva</button>}

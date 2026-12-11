@@ -208,7 +208,7 @@ export function ItalyClubsMap() {
       <div className="flex items-center justify-between gap-2 mb-1">
         <div className="flex items-center gap-2">
           <img
-            src="./images/logo-roundnet-italia.png"
+            src="/images/logo-roundnet-italia.png"
             alt="Roundnet Italia"
             className="h-6 w-6 object-contain"
           />
@@ -224,7 +224,7 @@ export function ItalyClubsMap() {
       {/* Mappa SVG ufficiale con province/regioni + pin interattivi */}
       <div className="relative mx-auto w-full max-w-[355px]">
         <img
-          src="./images/italy-map.svg"
+          src="/images/italy-map.svg"
           alt="Cartina dell'Italia con regioni e province"
           className="w-full h-auto select-none opacity-85 pointer-events-none"
           draggable={false}

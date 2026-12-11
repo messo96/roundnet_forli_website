@@ -41,6 +41,13 @@ test("index restores the fallback URL before the client router starts", () => {
   assert.equal(restoredPath, "/admin");
 });
 
+test("public routes have static entry pages for GitHub Pages crawling", () => {
+  for (const route of ["ets", "eventi", "galleria", "newsletter", "come-si-gioca"]) {
+    const page = path.join(distPath, route, "index.html");
+    assert.ok(fs.existsSync(page), `${route} has a static entry page`);
+  }
+});
+
 test("index migrates existing hash links to clean paths", () => {
   let restoredPath;
   const location = {
@@ -58,9 +65,10 @@ test("index migrates existing hash links to clean paths", () => {
     window: { location, history },
   });
 
-  test("ETS route is declared in the application", () => {
-    const source = fs.readFileSync(path.resolve(__dirname, "../src/App.tsx"), "utf8");
-    assert.match(source, /path="\/ets"/);
-  });
   assert.equal(restoredPath, "/admin?lang=it");
+});
+
+test("ETS route is declared in the application", () => {
+  const source = fs.readFileSync(path.resolve(__dirname, "../src/App.tsx"), "utf8");
+  assert.match(source, /path="\/ets"/);
 });

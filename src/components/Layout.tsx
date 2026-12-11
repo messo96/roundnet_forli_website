@@ -70,7 +70,7 @@ export function Layout() {
           <Link to="/" className="group flex items-center gap-3 min-w-0">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-black p-0.5 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:rotate-[-2deg]">
               <img
-                src="./logo-roundnet-forli.jpg"
+                src="/logo-roundnet-forli.jpg"
                 alt="Logo ufficiale Roundnet Forlì"
                 className="h-full w-full rounded-lg object-cover"
               />
@@ -231,7 +231,7 @@ export function Layout() {
               <Link to="/" className="inline-flex items-center gap-3">
                 <div className="h-12 w-12 overflow-hidden rounded-2xl border border-slate-200 bg-black p-1 shadow-md">
                   <img
-                    src="./logo-roundnet-forli.jpg"
+                    src="/logo-roundnet-forli.jpg"
                     alt="Roundnet Forlì"
                     className="h-full w-full rounded-xl object-cover"
                   />
@@ -338,7 +338,7 @@ export function Layout() {
                 className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 shadow-xs h-16 min-w-[150px] hover:-translate-y-0.5 hover:border-[#ffe135] hover:shadow-md transition-all"
               >
                 <img
-                  src="./images/sponsors/citycar.png"
+                  src="/images/sponsors/citycar.png"
                   alt="City Car Forlì"
                   className="h-11 w-auto max-w-[160px] object-contain"
                 />
@@ -351,7 +351,7 @@ export function Layout() {
                 className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-2.5 shadow-xs h-16 min-w-[150px] hover:-translate-y-0.5 hover:border-[#ffe135] hover:shadow-md transition-all"
               >
                 <img
-                  src="./images/sponsors/biondini-viaggi.png"
+                  src="/images/sponsors/biondini-viaggi.png"
                   alt="Biondini Viaggi"
                   className="h-10 w-auto max-w-[180px] object-contain"
                 />

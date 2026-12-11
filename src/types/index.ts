@@ -90,6 +90,7 @@ export interface TeamShirtProposal {
   contactEmail: string;
   variants: string[];
   priceLabel?: string;
+  photos?: string[];
   imageUrl?: string;
   status: 'pending' | 'approved' | 'rejected';
   orderable: boolean;

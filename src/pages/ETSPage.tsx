@@ -1,14 +1,16 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   Clock3,
   ExternalLink,
+  ImagePlus,
   Loader2,
   MapPin,
   Package,
   Shirt,
   Trophy,
+  X,
 } from 'lucide-react';
 import { ETSOrder, ETSProduct, TeamShirtProposal } from '@/types';
 import { isValidEmail } from '@/utils/formatters';
@@ -21,6 +23,73 @@ import {
 } from '@/utils/newsletterApi';
 
 const OPENING_ISO = '2027-03-16T23:00:00.000Z';
+const MAX_TEAM_SHIRT_PHOTOS = 3;
+const MAX_INPUT_PHOTO_SIZE = 10 * 1024 * 1024;
+const MAX_COMPRESSED_PHOTO_SIZE = 180 * 1024;
+const MAX_PHOTO_DIMENSION = 1200;
+const PHOTO_QUALITIES = [0.82, 0.7, 0.58, 0.46];
+
+interface ProposalFormState {
+  teamName: string;
+  description: string;
+  email: string;
+  variants: string;
+  priceLabel: string;
+  photos: string[];
+}
+
+function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Impossibile convertire la foto.'));
+    };
+    reader.onerror = () => reject(new Error('Impossibile leggere la foto.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function compressShirtPhoto(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Carica una foto JPEG, PNG o WebP.');
+  }
+  if (file.size > MAX_INPUT_PHOTO_SIZE) {
+    throw new Error('Ogni foto deve pesare al massimo 10 MB.');
+  }
+
+  const image = await createImageBitmap(file);
+  try {
+    let scale = Math.min(
+      1,
+      MAX_PHOTO_DIMENSION / Math.max(image.width, image.height),
+    );
+    const canvas = document.createElement('canvas');
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Impossibile elaborare la foto.');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      for (const quality of PHOTO_QUALITIES) {
+        const blob = await canvasToJpeg(canvas, quality);
+        if (blob && blob.size <= MAX_COMPRESSED_PHOTO_SIZE) {
+          return blobToDataUrl(blob);
+        }
+      }
+      scale *= 0.8;
+    }
+  } finally {
+    image.close();
+  }
+  throw new Error('Questa foto non può essere ridotta a una dimensione sicura.');
+}
 
 function configuredPlayerZoneUrl(): string | null {
   const value = (import.meta.env.VITE_ETS_PLAYERZONE_URL as string | undefined)?.trim();
@@ -118,9 +187,18 @@ export function ETSPage() {
   const [teamListings, setTeamListings] = useState<TeamShirtProposal[]>([]);
   const [selected, setSelected] = useState<{ kind: 'club' | 'team'; item: ETSProduct | TeamShirtProposal } | null>(null);
   const [orderForm, setOrderForm] = useState<OrderFormState>({ name: '', email: '', variant: '', quantity: '1', note: '', consent: false });
-  const [proposalForm, setProposalForm] = useState({ teamName: '', description: '', email: '', variants: '', priceLabel: '' });
+  const [proposalForm, setProposalForm] = useState<ProposalFormState>({
+    teamName: '',
+    description: '',
+    email: '',
+    variants: '',
+    priceLabel: '',
+    photos: [],
+  });
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [proposalFeedback, setProposalFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [compressingPhotos, setCompressingPhotos] = useState(false);
   const [loading, setLoading] = useState(false);
   const orderDialogRef = useRef<HTMLDivElement>(null);
 
@@ -177,6 +255,38 @@ export function ETSPage() {
       previousFocus?.focus();
     };
   }, [selected]);
+
+  const handleProposalPhotos = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = '';
+    if (!files.length) return;
+    if (proposalForm.photos.length + files.length > MAX_TEAM_SHIRT_PHOTOS) {
+      setPhotoError(`Puoi allegare al massimo ${MAX_TEAM_SHIRT_PHOTOS} foto.`);
+      return;
+    }
+
+    setPhotoError(null);
+    setCompressingPhotos(true);
+    try {
+      const photos = await Promise.all(files.map(compressShirtPhoto));
+      setProposalForm((previous) => ({
+        ...previous,
+        photos: [...previous.photos, ...photos],
+      }));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Impossibile elaborare le foto.');
+    } finally {
+      setCompressingPhotos(false);
+    }
+  };
+
+  const removeProposalPhoto = (index: number) => {
+    setProposalForm((previous) => ({
+      ...previous,
+      photos: previous.photos.filter((_, photoIndex) => photoIndex !== index),
+    }));
+    setPhotoError(null);
+  };
 
   const submitOrder = async (event: FormEvent) => {
     event.preventDefault();
@@ -241,11 +351,20 @@ export function ETSPage() {
       contactEmail: proposalForm.email.trim(),
       variants: proposalForm.variants.split(',').map((value) => value.trim()).filter(Boolean).slice(0, 20),
       priceLabel: proposalForm.priceLabel.trim() || undefined,
+      photos: proposalForm.photos,
     };
     try {
       await submitTeamProposalApi(proposal);
       setProposalFeedback({ type: 'ok', text: 'Proposta ricevuta: sarà pubblicata solo dopo approvazione dell’amministratore.' });
-      setProposalForm({ teamName: '', description: '', email: '', variants: '', priceLabel: '' });
+      setProposalForm({
+        teamName: '',
+        description: '',
+        email: '',
+        variants: '',
+        priceLabel: '',
+        photos: [],
+      });
+      setPhotoError(null);
     } catch {
       setProposalFeedback({ type: 'error', text: 'Invio non riuscito. Riprova.' });
     } finally {
@@ -269,7 +388,7 @@ export function ETSPage() {
                 ETS <span className="text-[#ffe135]">FORLÌ</span>
               </h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                Lo stop ETS ospitato dal club a Meldola. Giugno 2027 · dettagli ufficiali da annunciare.
+                Roundnet Forlì organizza a Meldola una tappa dell’European Tour Series. Giugno 2027 · dettagli ufficiali da annunciare.
               </p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
@@ -315,8 +434,56 @@ export function ETSPage() {
                 <input required type="email" maxLength={254} value={proposalForm.email} onChange={(e) => setProposalForm({ ...proposalForm, email: e.target.value })} placeholder="Email di contatto" aria-label="Email di contatto" className="w-full rounded-xl border border-slate-950/15 bg-white px-4 py-3 text-sm outline-none" />
                 <input maxLength={300} value={proposalForm.variants} onChange={(e) => setProposalForm({ ...proposalForm, variants: e.target.value })} placeholder="Varianti o taglie (separate da virgola)" aria-label="Varianti o taglie" className="w-full rounded-xl border border-slate-950/15 bg-white px-4 py-3 text-sm outline-none" />
                 <input maxLength={100} value={proposalForm.priceLabel} onChange={(e) => setProposalForm({ ...proposalForm, priceLabel: e.target.value })} placeholder="Prezzo indicativo (facoltativo)" aria-label="Prezzo indicativo" className="w-full rounded-xl border border-slate-950/15 bg-white px-4 py-3 text-sm outline-none" />
+                <div>
+                  <label htmlFor="team-shirt-photos" className="block text-sm font-bold text-slate-950">
+                    Foto della maglia (massimo 3)
+                  </label>
+                  <p id="team-shirt-photos-help" className="mt-1 text-xs text-slate-700">
+                    JPEG, PNG o WebP · massimo 10 MB ciascuna. Le foto vengono ridotte e convertite in JPEG.
+                  </p>
+                  <input
+                    id="team-shirt-photos"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    aria-describedby="team-shirt-photos-help"
+                    disabled={compressingPhotos || proposalForm.photos.length >= MAX_TEAM_SHIRT_PHOTOS}
+                    onChange={handleProposalPhotos}
+                    className="mt-2 block w-full cursor-pointer rounded-xl border border-slate-950/15 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-950 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                  {compressingPhotos && (
+                    <p role="status" className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Preparazione foto…
+                    </p>
+                  )}
+                  {photoError && <p role="alert" className="mt-2 text-xs font-bold text-rose-800">{photoError}</p>}
+                  {proposalForm.photos.length > 0 && (
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      {proposalForm.photos.map((photo, index) => (
+                        <figure key={`${index}-${photo.length}`} className="relative overflow-hidden rounded-xl border border-slate-950/15 bg-white">
+                          <img
+                            src={photo}
+                            alt={`Anteprima foto ${index + 1} della maglia`}
+                            className="aspect-square w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeProposalPhoto(index)}
+                            aria-label={`Rimuovi foto ${index + 1}`}
+                            className="absolute right-1 top-1 rounded-full bg-slate-950/85 p-1.5 text-white focus-visible:outline-white"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-slate-700">
+                    <ImagePlus className="h-3.5 w-3.5" /> {proposalForm.photos.length}/{MAX_TEAM_SHIRT_PHOTOS} foto
+                  </p>
+                </div>
                 {proposalFeedback && <p role="status" className={`rounded-xl px-3 py-2 text-sm font-bold ${proposalFeedback.type === 'ok' ? 'bg-emerald-900 text-white' : 'bg-rose-100 text-rose-900'}`}>{proposalFeedback.text}</p>}
-                <button type="submit" disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Invia proposta</button>
+                <button type="submit" disabled={loading || compressingPhotos} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Invia proposta</button>
               </form>
             </div>
 
@@ -327,7 +494,20 @@ export function ETSPage() {
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   {teamListings.filter((item) => item.status === 'approved' && item.orderable).map((listing) => (
                     <article key={listing.id} className="rounded-3xl border border-slate-200 p-5">
-                      <div className="flex h-20 items-center justify-center rounded-2xl bg-sky-50 text-sky-900"><Shirt className="h-8 w-8" /><span className="ml-2 font-display text-lg font-black">TEAM KIT</span></div>
+                      {listing.photos?.length ? (
+                        <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl bg-sky-50">
+                          {listing.photos.map((photo, index) => (
+                            <img
+                              key={`${listing.id}-photo-${index}`}
+                              src={photo}
+                              alt={`Foto ${index + 1} della maglia di ${listing.teamName}`}
+                              className="aspect-square w-full object-cover"
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="flex h-20 items-center justify-center rounded-2xl bg-sky-50 text-sky-900"><Shirt className="h-8 w-8" /><span className="ml-2 font-display text-lg font-black">TEAM KIT</span></div>
+                      )}
                       <h4 className="mt-4 font-display text-lg font-extrabold">{listing.teamName}</h4>
                       <p className="mt-2 text-sm text-slate-600">{listing.description}</p>
                       {listing.priceLabel && <p className="mt-2 font-mono text-xs font-bold text-emerald-800">{listing.priceLabel}</p>}

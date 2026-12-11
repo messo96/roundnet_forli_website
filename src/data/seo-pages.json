@@ -1,0 +1,26 @@
+{
+  "/": {
+    "title": "Roundnet Forlì | Roundnet in Forlì e Romagna",
+    "description": "Roundnet Forlì: squadra e community sportiva dedicata al roundnet in Romagna. Allenamenti, eventi e tornei; nel giugno 2027 ospiteremo una tappa ETS Forlì a Meldola."
+  },
+  "/eventi": {
+    "title": "Eventi e tornei di Roundnet | Roundnet Forlì",
+    "description": "Scopri allenamenti, eventi e tornei di roundnet organizzati da Roundnet Forlì in Romagna."
+  },
+  "/galleria": {
+    "title": "Foto e video | Roundnet Forlì",
+    "description": "Foto, partite e momenti della community di roundnet di Forlì e della Romagna."
+  },
+  "/newsletter": {
+    "title": "Newsletter | Roundnet Forlì",
+    "description": "Ricevi aggiornamenti su allenamenti, tornei, eventi e iniziative di Roundnet Forlì."
+  },
+  "/come-si-gioca": {
+    "title": "Come si gioca a roundnet | Roundnet Forlì",
+    "description": "Regole e spiegazione del roundnet, lo sport giocato attorno a una rete circolare. Scopri il gioco con Roundnet Forlì."
+  },
+  "/ets": {
+    "title": "ETS Forlì a Meldola | Roundnet Forlì",
+    "description": "Roundnet Forlì ospita a Meldola una tappa dell’European Tour Series (ETS Forlì) nel giugno 2027. Segui le informazioni e gli aggiornamenti ufficiali."
+  }
+}

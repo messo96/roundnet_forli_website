@@ -84,7 +84,7 @@ export function AdminPage() {
           <div className="flex flex-col items-center text-center">
             <div className="h-16 w-16 overflow-hidden rounded-2xl border-2 border-white bg-black p-1 shadow-md ring-1 ring-slate-200">
               <img
-                src="./logo-roundnet-forli.jpg"
+                src="/logo-roundnet-forli.jpg"
                 alt="Roundnet Forlì"
                 className="h-full w-full rounded-xl object-cover"
               />
