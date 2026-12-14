@@ -83,9 +83,9 @@ const CLUBS: ClubLocation[] = [
     id: 'rimini',
     city: 'Rimini',
     region: 'Emilia-Romagna',
-    name: 'Romagna Roundnet',
-    handle: '@romagna_roundnet',
-    instagramUrl: 'https://www.instagram.com/romagna_roundnet/',
+    name: 'Roundnet Riviera',
+    handle: '@roundnet_riviera',
+    instagramUrl: 'https://www.instagram.com/roundnet_riviera/',
     leftPct: 45.8,
     topPct: 31.6,
     labelPosition: 'right',
@@ -269,10 +269,10 @@ export function ItalyClubsMap() {
               {/* Punto pin (Forlì resta sempre giallo come sede principale) */}
               <span
                 className={`relative block rounded-full border-2 border-slate-900 shadow-md transition-transform duration-200 ${isActive
-                    ? 'h-4 w-4 scale-110'
-                    : club.id === 'forli'
-                      ? 'h-3.5 w-3.5 group-hover:scale-125'
-                      : 'h-3 w-3 group-hover:scale-125'
+                  ? 'h-4 w-4 scale-110'
+                  : club.id === 'forli'
+                    ? 'h-3.5 w-3.5 group-hover:scale-125'
+                    : 'h-3 w-3 group-hover:scale-125'
                   }`}
                 style={{
                   backgroundColor:
@@ -287,8 +287,8 @@ export function ItalyClubsMap() {
               {/* Etichetta città (cliccabile e hoverabile) */}
               <span
                 className={`absolute whitespace-nowrap rounded-md px-1.5 py-0.5 font-sans text-[10px] font-extrabold shadow-xs transition-all cursor-pointer ${labelPosClasses} ${isActive
-                    ? 'bg-slate-950 text-white scale-105'
-                    : 'bg-white/95 text-slate-800'
+                  ? 'bg-slate-950 text-white scale-105'
+                  : 'bg-white/95 text-slate-800'
                   }`}
               >
                 {club.city}
