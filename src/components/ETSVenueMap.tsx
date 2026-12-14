@@ -12,20 +12,122 @@ import {
   Trophy,
   Waves,
 } from 'lucide-react';
+import { Lang, useLanguage } from '@/i18n/LanguageContext';
 
 export type VenueZoneKind = 'field' | 'parking' | 'night' | 'pool';
+
+interface LocalizedZoneCopy {
+  subtitle: string;
+  category: string;
+  description: string;
+}
 
 export interface VenueZone {
   id: string;
   title: string;
-  subtitle: string;
-  category: string;
   kind: VenueZoneKind;
   color: string;
   center: [number, number];
   polygon: [number, number][];
-  description: string;
+  copy: Record<Lang, LocalizedZoneCopy>;
 }
+
+interface MapUiCopy {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  openGoogleMaps: string;
+  mapAriaLabel: string;
+  layerSatellite: string;
+  layerStreet: string;
+  recenter: string;
+  recenterTitle: string;
+  directionsCta: string;
+  selectZoneLabel: string;
+  activeBadge: string;
+  viewBadge: string;
+  stadiumName: string;
+  openStadiumAria: string;
+}
+
+const MAP_COPY: Record<Lang, MapUiCopy> = {
+  it: {
+    eyebrow: 'Mappa interattiva della location',
+    title: 'Villaggio Torneo · Meldola',
+    subtitle:
+      'Esplora i campi di gioco, le aree tende, il parcheggio e i servizi presso lo Stadio Comunale “Tonino Pantieri”.',
+    openGoogleMaps: 'Apri su Google Maps',
+    mapAriaLabel:
+      'Mappa interattiva dello Stadio Tonino Pantieri di Meldola con le zone del torneo ETS',
+    layerSatellite: 'Satellite',
+    layerStreet: 'Mappa',
+    recenter: 'Ricentra',
+    recenterTitle: "Torna alla panoramica di tutta l'area",
+    directionsCta: 'Indicazioni Google Maps',
+    selectZoneLabel: "Seleziona un'area sulla mappa",
+    activeBadge: 'Attiva',
+    viewBadge: 'Vedi',
+    stadiumName: 'Stadio Comunale “Tonino Pantieri”',
+    openStadiumAria: 'Apri Stadio Comunale Tonino Pantieri su Google Maps',
+  },
+  en: {
+    eyebrow: 'Interactive venue map',
+    title: 'Tournament Village · Meldola',
+    subtitle:
+      'Explore playing fields, tent areas, parking, and facilities at the Tonino Pantieri Municipal Stadium.',
+    openGoogleMaps: 'Open in Google Maps',
+    mapAriaLabel:
+      'Interactive map of Tonino Pantieri Municipal Stadium in Meldola showing ETS tournament zones',
+    layerSatellite: 'Satellite',
+    layerStreet: 'Map',
+    recenter: 'Reset view',
+    recenterTitle: 'Reset map view to show the full venue',
+    directionsCta: 'Google Maps directions',
+    selectZoneLabel: 'Select an area on the map',
+    activeBadge: 'Active',
+    viewBadge: 'View',
+    stadiumName: 'Tonino Pantieri Municipal Stadium',
+    openStadiumAria: 'Open Tonino Pantieri Municipal Stadium in Google Maps',
+  },
+  fr: {
+    eyebrow: 'Carte interactive du site',
+    title: 'Village du Tournoi · Meldola',
+    subtitle:
+      'Explore les terrains de jeu, les zones de tentes, le parking et les services au Stade Municipal « Tonino Pantieri ».',
+    openGoogleMaps: 'Ouvrir dans Google Maps',
+    mapAriaLabel:
+      'Carte interactive du Stade Municipal Tonino Pantieri à Meldola avec les zones du tournoi ETS',
+    layerSatellite: 'Satellite',
+    layerStreet: 'Carte',
+    recenter: 'Recentrer',
+    recenterTitle: "Revenir à la vue d'ensemble du site",
+    directionsCta: 'Itinéraire Google Maps',
+    selectZoneLabel: 'Sélectionne une zone sur la carte',
+    activeBadge: 'Active',
+    viewBadge: 'Voir',
+    stadiumName: 'Stade Municipal « Tonino Pantieri »',
+    openStadiumAria: 'Ouvrir le Stade Municipal Tonino Pantieri dans Google Maps',
+  },
+  de: {
+    eyebrow: 'Interaktive Standortkarte',
+    title: 'Turnierdorf · Meldola',
+    subtitle:
+      'Entdecke Spielfelder, Zeltbereiche, Parkplätze und Services am Städtischen Stadion „Tonino Pantieri“.',
+    openGoogleMaps: 'In Google Maps öffnen',
+    mapAriaLabel:
+      'Interaktive Karte des Städtischen Stadions Tonino Pantieri in Meldola mit den ETS-Turnierbereichen',
+    layerSatellite: 'Satellit',
+    layerStreet: 'Karte',
+    recenter: 'Zentrieren',
+    recenterTitle: 'Zur Gesamtübersicht des Geländes zurückkehren',
+    directionsCta: 'Google Maps Route',
+    selectZoneLabel: 'Bereich auf der Karte wählen',
+    activeBadge: 'Aktiv',
+    viewBadge: 'Ansehen',
+    stadiumName: 'Städtisches Stadion „Tonino Pantieri“',
+    openStadiumAria: 'Städtisches Stadion Tonino Pantieri in Google Maps öffnen',
+  },
+};
 
 /**
  * Coordinate GPS reali e poligoni verificati su OpenStreetMap per lo Stadio Comunale
@@ -35,8 +137,6 @@ const VENUE_ZONES: VenueZone[] = [
   {
     id: 'pro-field',
     title: 'PRO FIELD',
-    subtitle: 'Playing field',
-    category: 'Campi di gioco',
     kind: 'field',
     color: '#be123c',
     center: [44.128619, 12.073717],
@@ -46,14 +146,36 @@ const VENUE_ZONES: VenueZone[] = [
       [44.128129, 12.074061],
       [44.128617, 12.074481],
     ],
-    description:
-      'Campo principale dello Stadio Comunale "Tonino Pantieri", dedicato alle divisioni Pro e alle fasi finali del torneo ETS.',
+    copy: {
+      it: {
+        subtitle: 'Campo di gioco',
+        category: 'Campi di gioco',
+        description:
+          'Campo principale dello Stadio Comunale “Tonino Pantieri”, dedicato alle divisioni Pro e alle fasi finali del torneo ETS.',
+      },
+      en: {
+        subtitle: 'Playing field',
+        category: 'Playing fields',
+        description:
+          'Main pitch at the Tonino Pantieri Municipal Stadium, dedicated to Pro divisions and ETS finals.',
+      },
+      fr: {
+        subtitle: 'Terrain de jeu',
+        category: 'Terrains de jeu',
+        description:
+          'Terrain principal du Stade Municipal « Tonino Pantieri », dédié aux divisions Pro et aux phases finales de l’ETS.',
+      },
+      de: {
+        subtitle: 'Spielfeld',
+        category: 'Spielfelder',
+        description:
+          'Hauptfeld im Städtischen Stadion „Tonino Pantieri“ für die Pro-Divisionen und ETS-Finalspiele.',
+      },
+    },
   },
   {
     id: 'contender-field',
     title: 'CONTENDER FIELD',
-    subtitle: 'Playing field',
-    category: 'Campi di gioco',
     kind: 'field',
     color: '#be123c',
     center: [44.128283, 12.07482],
@@ -63,14 +185,36 @@ const VENUE_ZONES: VenueZone[] = [
       [44.127712, 12.074837],
       [44.128531, 12.075535],
     ],
-    description:
-      'Campo secondario lungo il percorso fluviale del Bidente, dedicato ai gironi e ai tabelloni Contender.',
+    copy: {
+      it: {
+        subtitle: 'Campo di gioco',
+        category: 'Campi di gioco',
+        description:
+          'Campo secondario lungo il percorso fluviale del Bidente, dedicato ai gironi e ai tabelloni Contender.',
+      },
+      en: {
+        subtitle: 'Playing field',
+        category: 'Playing fields',
+        description:
+          'Secondary pitch along the Bidente river trail, dedicated to group stages and Contender brackets.',
+      },
+      fr: {
+        subtitle: 'Terrain de jeu',
+        category: 'Terrains de jeu',
+        description:
+          'Terrain secondaire le long du sentier de la rivière Bidente, dédié aux poules et tableaux Contender.',
+      },
+      de: {
+        subtitle: 'Spielfeld',
+        category: 'Spielfelder',
+        description:
+          'Zweites Feld am Bidente-Flussufer für Gruppenphasen und Contender-Brackets.',
+      },
+    },
   },
   {
     id: 'parking-area',
     title: 'PARKING AREA',
-    subtitle: 'Parking',
-    category: 'Logistica',
     kind: 'parking',
     color: '#1d4ed8',
     center: [44.12832, 12.0729],
@@ -80,14 +224,36 @@ const VENUE_ZONES: VenueZone[] = [
       [44.12813, 12.07298],
       [44.12829, 12.07314],
     ],
-    description:
-      "Parcheggio gratuito con accesso da Via IV Novembre davanti all'ingresso dello Stadio Tonino Pantieri.",
+    copy: {
+      it: {
+        subtitle: 'Parcheggio',
+        category: 'Logistica',
+        description:
+          "Parcheggio gratuito con accesso da Via IV Novembre davanti all'ingresso dello Stadio Tonino Pantieri.",
+      },
+      en: {
+        subtitle: 'Parking',
+        category: 'Logistics',
+        description:
+          'Free parking with direct access from Via IV Novembre right in front of the Tonino Pantieri Stadium entrance.',
+      },
+      fr: {
+        subtitle: 'Parking',
+        category: 'Logistique',
+        description:
+          'Parking gratuit avec accès depuis Via IV Novembre juste devant l’entrée du Stade Tonino Pantieri.',
+      },
+      de: {
+        subtitle: 'Parkplatz',
+        category: 'Logistik',
+        description:
+          'Kostenloser Parkplatz mit Zufahrt über die Via IV Novembre direkt vor dem Eingang des Stadions Tonino Pantieri.',
+      },
+    },
   },
   {
     id: 'night-zone-north',
     title: 'NIGHT ZONE',
-    subtitle: 'Tent area · Nord',
-    category: 'Pernottamento',
     kind: 'night',
     color: '#b45309',
     center: [44.1278, 12.073294],
@@ -97,14 +263,36 @@ const VENUE_ZONES: VenueZone[] = [
       [44.127941, 12.073581],
       [44.128047, 12.073344],
     ],
-    description:
-      'Area tende principale su prato a pochi metri dai campi di gioco e dagli spogliatoi.',
+    copy: {
+      it: {
+        subtitle: 'Area tende · Nord',
+        category: 'Pernottamento',
+        description:
+          'Area tende principale su prato a pochi metri dai campi di gioco e dagli spogliatoi.',
+      },
+      en: {
+        subtitle: 'Tent area · North',
+        category: 'Camping',
+        description:
+          'Main grass tent area just steps away from the playing fields and locker rooms.',
+      },
+      fr: {
+        subtitle: 'Zone tentes · Nord',
+        category: 'Hébergement',
+        description:
+          'Zone de tentes principale sur pelouse à quelques mètres des terrains et des vestiaires.',
+      },
+      de: {
+        subtitle: 'Zeltbereich · Nord',
+        category: 'Übernachtung',
+        description:
+          'Haupt-Zeltwiese nur wenige Schritte von den Spielfeldern und Umkleiden entfernt.',
+      },
+    },
   },
   {
     id: 'night-zone-south',
     title: 'NIGHT ZONE',
-    subtitle: 'Tent area · Sud',
-    category: 'Pernottamento',
     kind: 'night',
     color: '#b45309',
     center: [44.127514, 12.073005],
@@ -114,14 +302,36 @@ const VENUE_ZONES: VenueZone[] = [
       [44.127359, 12.073149],
       [44.127531, 12.072748],
     ],
-    description:
-      'Seconda area tende su erba adiacente alla piscina comunale e ai servizi del villaggio torneo.',
+    copy: {
+      it: {
+        subtitle: 'Area tende · Sud',
+        category: 'Pernottamento',
+        description:
+          'Seconda area tende su erba adiacente alla piscina comunale e ai servizi del villaggio torneo.',
+      },
+      en: {
+        subtitle: 'Tent area · South',
+        category: 'Camping',
+        description:
+          'Second grass tent area right next to the municipal swimming pool and tournament village facilities.',
+      },
+      fr: {
+        subtitle: 'Zone tentes · Sud',
+        category: 'Hébergement',
+        description:
+          'Deuxième zone de tentes sur pelouse juste à côté de la piscine municipale et des services du village.',
+      },
+      de: {
+        subtitle: 'Zeltbereich · Süd',
+        category: 'Übernachtung',
+        description:
+          'Zweite Zeltwiese direkt neben dem städtischen Schwimmbad und der Turnierinfrastruktur.',
+      },
+    },
   },
   {
     id: 'swimming-pool',
     title: 'SWIMMING POOL',
-    subtitle: 'Swimming pool complex',
-    category: 'Servizi & Relax',
     kind: 'pool',
     color: '#0369a1',
     center: [44.127245, 12.07246],
@@ -132,8 +342,32 @@ const VENUE_ZONES: VenueZone[] = [
       [44.127215, 12.072765],
       [44.127365, 12.07246],
     ],
-    description:
-      'Complesso Piscina Comunale di Meldola direttamente accanto al villaggio ETS per rinfrescarsi tra le partite.',
+    copy: {
+      it: {
+        subtitle: 'Piscina comunale',
+        category: 'Servizi & Relax',
+        description:
+          'Complesso Piscina Comunale di Meldola direttamente accanto al villaggio ETS per rinfrescarsi tra le partite.',
+      },
+      en: {
+        subtitle: 'Swimming pool complex',
+        category: 'Facilities & Relax',
+        description:
+          'Meldola municipal swimming pool complex directly beside the ETS village to cool down between matches.',
+      },
+      fr: {
+        subtitle: 'Complexe aquatique',
+        category: 'Services & Détente',
+        description:
+          'Piscine municipale de Meldola juste à côté du village ETS pour se rafraîchir entre les matchs.',
+      },
+      de: {
+        subtitle: 'Schwimmbad',
+        category: 'Service & Erholung',
+        description:
+          'Städtisches Schwimmbad von Meldola direkt neben dem ETS-Dorf zum Abkühlen zwischen den Spielen.',
+      },
+    },
   },
 ];
 
@@ -163,7 +397,7 @@ function markerBadgeSvg(kind: VenueZoneKind): string {
   }
 }
 
-function buildMarkerHtml(zone: VenueZone, isActive: boolean): string {
+function buildMarkerHtml(zone: VenueZone, subtitle: string, isActive: boolean): string {
   const activeClass = isActive ? ' is-active' : '';
   return `
     <div style="position:relative;width:0;height:0;">
@@ -174,7 +408,7 @@ function buildMarkerHtml(zone: VenueZone, isActive: boolean): string {
         </span>
         <span style="display:flex;flex-direction:column;line-height:1.15;text-align:left;">
           <span style="font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:0.01em;color:#0f172a;">${zone.title}</span>
-          <span style="font-size:9px;font-weight:600;color:#475569;">${zone.subtitle}</span>
+          <span style="font-size:9px;font-weight:600;color:#475569;">${subtitle}</span>
         </span>
         <span class="ets-marker-pointer" aria-hidden="true"></span>
       </div>
@@ -182,10 +416,10 @@ function buildMarkerHtml(zone: VenueZone, isActive: boolean): string {
   `;
 }
 
-function createMarkerIcon(zone: VenueZone, isActive: boolean): L.DivIcon {
+function createMarkerIcon(zone: VenueZone, subtitle: string, isActive: boolean): L.DivIcon {
   return L.divIcon({
     className: 'ets-leaflet-div-icon',
-    html: buildMarkerHtml(zone, isActive),
+    html: buildMarkerHtml(zone, subtitle, isActive),
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   });
@@ -205,6 +439,9 @@ function ZoneIcon({ kind, className = 'h-4 w-4' }: { kind: VenueZoneKind; classN
 }
 
 export function ETSVenueMap() {
+  const { lang } = useLanguage();
+  const ui = MAP_COPY[lang];
+
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -216,11 +453,13 @@ export function ETSVenueMap() {
   const [mapLayer, setMapLayer] = useState<'satellite' | 'street'>('satellite');
   const activeZoneIdRef = useRef(activeZoneId);
   activeZoneIdRef.current = activeZoneId;
+  const prevZoneIdRef = useRef<string | null>(null);
 
   const activeZone = useMemo(
     () => VENUE_ZONES.find((zone) => zone.id === activeZoneId) ?? VENUE_ZONES[0],
     [activeZoneId],
   );
+  const activeZoneCopy = activeZone.copy[lang];
 
   // Inizializzazione mappa Leaflet (una sola volta + cleanup StrictMode-safe)
   useEffect(() => {
@@ -276,11 +515,12 @@ export function ETSVenueMap() {
         });
       });
 
+      const zoneSubtitle = zone.copy[lang].subtitle;
       const marker = L.marker(zone.center, {
-        icon: createMarkerIcon(zone, isInitialActive),
+        icon: createMarkerIcon(zone, zoneSubtitle, isInitialActive),
         zIndexOffset: isInitialActive ? 1000 : 100,
-        title: `${zone.title} — ${zone.subtitle}`,
-        alt: `${zone.title} — ${zone.subtitle}`,
+        title: `${zone.title} — ${zoneSubtitle}`,
+        alt: `${zone.title} — ${zoneSubtitle}`,
       }).addTo(map);
 
       marker.on('click', () => {
@@ -294,6 +534,7 @@ export function ETSVenueMap() {
     polygonsRef.current = polygonMap;
     markersRef.current = markerMap;
     allBoundsRef.current = bounds;
+    prevZoneIdRef.current = VENUE_ZONES[0].id;
 
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [44, 44], maxZoom: 17 });
@@ -325,8 +566,8 @@ export function ETSVenueMap() {
     }).addTo(map);
   }, [mapLayer]);
 
-  // Evidenzia poligono + marker attivo e centra vista quando cambia activeZoneId
-  const isFirstSelectionRef = useRef(true);
+  // Evidenzia poligono + marker attivo e aggiorna testi localizzati;
+  // muove la camera solo quando cambia effettivamente activeZoneId (mai al solo cambio lingua).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -349,19 +590,23 @@ export function ETSVenueMap() {
       const zone = VENUE_ZONES.find((z) => z.id === id);
       if (!zone) return;
       const isActive = id === activeZoneId;
-      marker.setIcon(createMarkerIcon(zone, isActive));
+      const localizedSubtitle = zone.copy[lang].subtitle;
+      marker.setIcon(createMarkerIcon(zone, localizedSubtitle, isActive));
       marker.setZIndexOffset(isActive ? 1000 : 100);
+      const markerEl = marker.getElement();
+      if (markerEl) {
+        markerEl.setAttribute('title', `${zone.title} — ${localizedSubtitle}`);
+        markerEl.setAttribute('aria-label', `${zone.title} ${localizedSubtitle}`);
+      }
     });
 
-    if (isFirstSelectionRef.current) {
-      isFirstSelectionRef.current = false;
-      return;
+    if (prevZoneIdRef.current !== null && prevZoneIdRef.current !== activeZoneId) {
+      map.flyTo(activeZone.center, Math.max(map.getZoom(), 18), {
+        duration: 0.45,
+      });
     }
-
-    map.flyTo(activeZone.center, Math.max(map.getZoom(), 18), {
-      duration: 0.45,
-    });
-  }, [activeZoneId, activeZone]);
+    prevZoneIdRef.current = activeZoneId;
+  }, [activeZoneId, activeZone, lang]);
 
   const handleRecenter = () => {
     const map = mapRef.current;
@@ -376,16 +621,16 @@ export function ETSVenueMap() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">
-            Mappa interattiva della location
+            {ui.eyebrow}
           </p>
           <h2
             id="venue-map-title"
             className="mt-2 font-display text-3xl font-extrabold text-slate-950 sm:text-5xl"
           >
-            Villaggio Torneo · Meldola
+            {ui.title}
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-700 sm:text-base">
-            Esplora i campi di gioco, le aree tende, il parcheggio e i servizi presso lo Stadio Comunale &ldquo;Tonino Pantieri&rdquo;.
+            {ui.subtitle}
           </p>
         </div>
 
@@ -396,7 +641,7 @@ export function ETSVenueMap() {
           className="inline-flex shrink-0 items-center gap-2 self-start rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-2xs transition hover:border-emerald-700 hover:text-emerald-900 sm:self-auto"
         >
           <MapPin className="h-4 w-4 text-emerald-800" />
-          Apri su Google Maps
+          {ui.openGoogleMaps}
           <ExternalLink className="h-3.5 w-3.5 text-slate-600" />
         </a>
       </div>
@@ -408,7 +653,7 @@ export function ETSVenueMap() {
             ref={mapContainerRef}
             className="h-full w-full"
             role="region"
-            aria-label="Mappa interattiva dello Stadio Tonino Pantieri di Meldola con le zone del torneo ETS"
+            aria-label={ui.mapAriaLabel}
           />
 
           {/* Controlli flottanti: Switch Satellite/Mappa + Ricentra */}
@@ -425,7 +670,7 @@ export function ETSVenueMap() {
                 }`}
               >
                 <Satellite className="h-3.5 w-3.5" />
-                Satellite
+                {ui.layerSatellite}
               </button>
               <button
                 type="button"
@@ -438,7 +683,7 @@ export function ETSVenueMap() {
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
-                Mappa
+                {ui.layerStreet}
               </button>
             </div>
 
@@ -446,10 +691,10 @@ export function ETSVenueMap() {
               type="button"
               onClick={handleRecenter}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white/95 px-3.5 py-2 font-display text-xs font-bold text-slate-950 shadow-lg backdrop-blur-sm transition hover:bg-[#ffe135] cursor-pointer"
-              title="Torna alla panoramica di tutta l'area"
+              title={ui.recenterTitle}
             >
               <Crosshair className="h-3.5 w-3.5" />
-              Ricentra
+              {ui.recenter}
             </button>
           </div>
         </div>
@@ -469,18 +714,18 @@ export function ETSVenueMap() {
                   </span>
                   <div>
                     <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-800">
-                      {activeZone.category}
+                      {activeZoneCopy.category}
                     </span>
                     <h3 className="mt-1 font-display text-xl font-black tracking-tight text-slate-950">
                       {activeZone.title}
                     </h3>
-                    <p className="text-xs font-semibold text-slate-700">{activeZone.subtitle}</p>
+                    <p className="text-xs font-semibold text-slate-700">{activeZoneCopy.subtitle}</p>
                   </div>
                 </div>
               </div>
 
               <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                {activeZone.description}
+                {activeZoneCopy.description}
               </p>
 
               <a
@@ -490,7 +735,7 @@ export function ETSVenueMap() {
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 font-display text-xs font-bold text-white transition hover:bg-emerald-800"
               >
                 <MapPin className="h-3.5 w-3.5 text-[#ffe135]" />
-                Indicazioni Google Maps
+                {ui.directionsCta}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -498,11 +743,12 @@ export function ETSVenueMap() {
             {/* Elenco Zone Cliccabili */}
             <div>
               <p className="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                Seleziona un&apos;area sulla mappa ({VENUE_ZONES.length})
+                {ui.selectZoneLabel} ({VENUE_ZONES.length})
               </p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 {VENUE_ZONES.map((zone) => {
                   const isActive = zone.id === activeZoneId;
+                  const zoneText = zone.copy[lang];
                   return (
                     <button
                       key={zone.id}
@@ -531,7 +777,7 @@ export function ETSVenueMap() {
                               isActive ? 'text-slate-900' : 'text-slate-600'
                             }`}
                           >
-                            {zone.subtitle}
+                            {zoneText.subtitle}
                           </span>
                         </span>
                       </span>
@@ -541,7 +787,7 @@ export function ETSVenueMap() {
                           isActive ? 'text-slate-950' : 'text-emerald-900'
                         }`}
                       >
-                        {isActive ? 'Attiva' : 'Vedi'}
+                        {isActive ? ui.activeBadge : ui.viewBadge}
                       </span>
                     </button>
                   );
@@ -554,7 +800,7 @@ export function ETSVenueMap() {
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
             <div className="min-w-0">
               <p className="font-display font-extrabold text-slate-950 truncate">
-                Stadio Comunale &ldquo;Tonino Pantieri&rdquo;
+                {ui.stadiumName}
               </p>
               <p className="text-slate-700 truncate">Via IV Novembre 6, 47014 Meldola (FC)</p>
             </div>
@@ -562,7 +808,7 @@ export function ETSVenueMap() {
               href="https://www.google.com/maps/search/?api=1&query=Stadio+Comunale+Tonino+Pantieri+Via+IV+Novembre+6+Meldola"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Apri Stadio Comunale Tonino Pantieri su Google Maps"
+              aria-label={ui.openStadiumAria}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900 hover:bg-[#ffe135] transition"
             >
               <ExternalLink className="h-4 w-4" />
