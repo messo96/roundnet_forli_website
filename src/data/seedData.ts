@@ -1,4 +1,4 @@
-import { EventItem, MediaItem, NewsletterPost, Subscriber } from '@/types';
+import { EventItem, MediaItem, NewsletterPost, PhotoCollection, Subscriber } from '@/types';
 
 export const SEED_EVENTS: EventItem[] = [
   {
@@ -275,5 +275,45 @@ export const SEED_SUBSCRIBERS: Subscriber[] = [
     email: 'elena.moretti@roundnet.it',
     subscribedAt: '2026-11-16T15:03:00.000Z',
     source: 'community',
+  },
+];
+
+export const SEED_PHOTO_COLLECTIONS: PhotoCollection[] = [
+  {
+    id: 'col-scatti-dal-campo',
+    title: 'Scatti dal Campo',
+    showOnHome: true,
+    photos: [
+      {
+        id: 'col-p-1',
+        type: 'image',
+        url: '/images/home/dsc05592.webp',
+        caption: 'Preparazione allo scambio sul campo',
+        createdAt: '2026-12-01T10:00:00.000Z',
+      },
+      {
+        id: 'col-p-2',
+        type: 'image',
+        url: '/images/home/dsc05677.webp',
+        caption: 'Partita Roundnet all’aperto',
+        createdAt: '2026-12-01T10:01:00.000Z',
+      },
+      {
+        id: 'col-p-3',
+        type: 'image',
+        url: '/images/home/dsc05730.webp',
+        caption: 'Difesa e recupero a 360°',
+        createdAt: '2026-12-01T10:02:00.000Z',
+      },
+      {
+        id: 'col-p-4',
+        type: 'image',
+        url: '/images/home/dsc05484.webp',
+        caption: 'Community Roundnet Forlì in azione',
+        createdAt: '2026-12-01T10:03:00.000Z',
+      },
+    ],
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:03:00.000Z',
   },
 ];

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   SEED_EVENTS,
   SEED_NEWSLETTER_POSTS,
+  SEED_PHOTO_COLLECTIONS,
   SEED_SUBSCRIBERS,
 } from '@/data/seedData';
 import {
@@ -9,6 +10,7 @@ import {
   GalleryDisplayItem,
   MediaItem,
   NewsletterPost,
+  PhotoCollection,
   Subscriber,
 } from '@/types';
 import { createId, getTodayIsoDate, isValidEmail } from '@/utils/formatters';
@@ -20,6 +22,7 @@ import {
   loadAdminSubscribers,
   loadPublicFirebasePosts,
   loadPublicFirebaseEvents,
+  loadPublicFirebaseCollections,
   createEventInFirebase,
   updateEventInFirebase,
   deleteEventInFirebase,
@@ -27,18 +30,22 @@ import {
   updatePostInFirebase,
   deletePostInFirebase,
   deleteSubscriberInFirebase,
+  saveCollectionInFirebase,
+  deleteCollectionInFirebase,
 } from '@/utils/newsletterApi';
 
 const STORAGE_KEYS = {
   events: 'rf_events_v2',
   posts: 'rf_newsletter_posts_v3',
   subscribers: 'rf_subscribers_v1',
+  collections: 'rf_photo_collections_v1',
 } as const;
 
 interface StoreState {
   events: EventItem[];
   posts: NewsletterPost[];
   subscribers: Subscriber[];
+  collections: PhotoCollection[];
   isAdminAuthenticated: boolean;
   adminSessionToken: string | null;
 }
@@ -65,6 +72,12 @@ export interface NewsletterPostInput {
   translations?: NewsletterPost['translations'];
 }
 
+export interface PhotoCollectionInput {
+  title: string;
+  photos: MediaItem[];
+  showOnHome: boolean;
+}
+
 interface SubscribeResult {
   ok: boolean;
   alreadySubscribed?: boolean;
@@ -75,6 +88,7 @@ interface AppContextValue {
   events: EventItem[];
   posts: NewsletterPost[];
   subscribers: Subscriber[];
+  collections: PhotoCollection[];
   galleryItems: GalleryDisplayItem[];
   isAdminAuthenticated: boolean;
   adminSessionToken: string | null;
@@ -88,6 +102,9 @@ interface AppContextValue {
   createPost: (input: NewsletterPostInput) => Promise<NewsletterPost>;
   updatePost: (id: string, input: NewsletterPostInput) => Promise<NewsletterPost | null>;
   deletePost: (id: string) => Promise<void>;
+  createCollection: (input: PhotoCollectionInput) => Promise<PhotoCollection>;
+  updateCollection: (id: string, input: Partial<PhotoCollectionInput>) => Promise<PhotoCollection | null>;
+  deleteCollection: (id: string) => Promise<void>;
   subscribeEmail: (email: string, source?: Subscriber['source']) => Promise<SubscribeResult>;
   removeSubscriber: (id: string) => Promise<void>;
   resetDemoData: () => void;
@@ -113,6 +130,10 @@ function loadInitialState(): StoreState {
     STORAGE_KEYS.subscribers,
     SEED_SUBSCRIBERS,
   );
+  const collections = readJsonStorage<PhotoCollection[]>(
+    STORAGE_KEYS.collections,
+    SEED_PHOTO_COLLECTIONS,
+  );
   const firebaseConfigured = isNewsletterApiConfigured();
   return {
     events: Array.isArray(events) ? events : SEED_EVENTS,
@@ -122,6 +143,7 @@ function loadInitialState(): StoreState {
       : Array.isArray(subscribers)
         ? subscribers
         : SEED_SUBSCRIBERS,
+    collections: Array.isArray(collections) ? collections : SEED_PHOTO_COLLECTIONS,
     isAdminAuthenticated: false,
     adminSessionToken: null,
   };
@@ -153,6 +175,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state.posts, persistKey]);
 
   useEffect(() => {
+    persistKey(STORAGE_KEYS.collections, state.collections);
+  }, [state.collections, persistKey]);
+
+  useEffect(() => {
     if (!isNewsletterApiConfigured()) {
       persistKey(STORAGE_KEYS.subscribers, state.subscribers);
     }
@@ -171,13 +197,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isNewsletterApiConfigured()) return;
     let cancelled = false;
-    Promise.all([loadPublicFirebasePosts(), loadPublicFirebaseEvents()])
-      .then(([remotePosts, remoteEvents]) => {
+    Promise.all([
+      loadPublicFirebasePosts(),
+      loadPublicFirebaseEvents(),
+      loadPublicFirebaseCollections().catch(() => null),
+    ])
+      .then(([remotePosts, remoteEvents, remoteCollections]) => {
         if (cancelled) return;
         setState((prev) => ({
           ...prev,
           posts: remotePosts,
           events: remoteEvents,
+          ...(remoteCollections !== null ? { collections: remoteCollections } : {}),
         }));
       })
       .catch(() => {
@@ -421,8 +452,69 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events: SEED_EVENTS,
       posts: SEED_NEWSLETTER_POSTS,
       subscribers: SEED_SUBSCRIBERS,
+      collections: SEED_PHOTO_COLLECTIONS,
     }));
     setStorageWarning(null);
+  }, []);
+
+  const createCollection = useCallback(
+    async (input: PhotoCollectionInput): Promise<PhotoCollection> => {
+      const now = new Date().toISOString();
+      const newCol: PhotoCollection = {
+        id: createId('col'),
+        title: input.title.trim() || 'Nuova Collezione',
+        photos: input.photos.filter((p) => p.type === 'image'),
+        showOnHome: input.showOnHome,
+        createdAt: now,
+        updatedAt: now,
+      };
+      if (isNewsletterApiConfigured()) await saveCollectionInFirebase(newCol);
+      setState((prev) => ({
+        ...prev,
+        collections: [newCol, ...prev.collections],
+      }));
+      return newCol;
+    },
+    [],
+  );
+
+  const updateCollection = useCallback(
+    async (
+      id: string,
+      input: Partial<PhotoCollectionInput>,
+    ): Promise<PhotoCollection | null> => {
+      const existing = state.collections.find((c) => c.id === id);
+      if (!existing) return null;
+      const updated: PhotoCollection = {
+        ...existing,
+        title:
+          input.title !== undefined
+            ? input.title.trim() || existing.title
+            : existing.title,
+        photos:
+          input.photos !== undefined
+            ? input.photos.filter((p) => p.type === 'image')
+            : existing.photos,
+        showOnHome:
+          input.showOnHome !== undefined ? input.showOnHome : existing.showOnHome,
+        updatedAt: new Date().toISOString(),
+      };
+      if (isNewsletterApiConfigured()) await saveCollectionInFirebase(updated);
+      setState((prev) => ({
+        ...prev,
+        collections: prev.collections.map((c) => (c.id === id ? updated : c)),
+      }));
+      return updated;
+    },
+    [state.collections],
+  );
+
+  const deleteCollection = useCallback(async (id: string) => {
+    if (isNewsletterApiConfigured()) await deleteCollectionInFirebase(id);
+    setState((prev) => ({
+      ...prev,
+      collections: prev.collections.filter((c) => c.id !== id),
+    }));
   }, []);
 
   const galleryItems = useMemo<GalleryDisplayItem[]>(() => {
@@ -469,6 +561,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       events: state.events,
       posts: state.posts,
       subscribers: state.subscribers,
+      collections: state.collections,
       galleryItems,
       isAdminAuthenticated: state.isAdminAuthenticated,
       adminSessionToken: state.adminSessionToken,
@@ -482,6 +575,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createPost,
       updatePost,
       deletePost,
+      createCollection,
+      updateCollection,
+      deleteCollection,
       subscribeEmail,
       removeSubscriber,
       resetDemoData,
@@ -499,6 +595,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createPost,
       updatePost,
       deletePost,
+      createCollection,
+      updateCollection,
+      deleteCollection,
       subscribeEmail,
       removeSubscriber,
       resetDemoData,

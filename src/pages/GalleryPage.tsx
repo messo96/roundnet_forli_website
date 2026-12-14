@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Camera, Film, Maximize2 } from 'lucide-react';
+import { ArrowUpRight, Camera, Film, Images, Maximize2 } from 'lucide-react';
 import { LightboxModal } from '@/components/LightboxModal';
+import { PhotoCollectionStackCard } from '@/components/PhotoCollectionStackCard';
 import { MediaThumbnail } from '@/components/ResolvedMedia';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAppStore } from '@/store/AppContext';
-import { GalleryFilter } from '@/types';
+import { GalleryFilter, MediaItem } from '@/types';
 
 const FILTERS: { id: GalleryFilter; label: string }[] = [
   { id: 'tutti', label: 'Tutti' },
@@ -16,10 +17,18 @@ const FILTERS: { id: GalleryFilter; label: string }[] = [
 
 export function GalleryPage() {
   const { t } = useLanguage();
-  const { galleryItems, events } = useAppStore();
+  const { galleryItems, events, collections } = useAppStore();
   const [activeFilter, setActiveFilter] = useState<GalleryFilter>('tutti');
   const [selectedEventId, setSelectedEventId] = useState<string>('all');
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxData, setLightboxData] = useState<{
+    items: MediaItem[];
+    index: number;
+  } | null>(null);
+
+  const visibleCollections = useMemo(
+    () => collections.filter((c) => c.photos.length > 0),
+    [collections],
+  );
 
   const counts = useMemo(() => {
     return {
@@ -62,8 +71,50 @@ export function GalleryPage() {
         </p>
       </div>
 
+      {/* Sezione Collezioni Foto (copertine a pila stile macOS) */}
+      {visibleCollections.length > 0 && (
+        <section
+          aria-labelledby="gallery-collections-heading"
+          className="mt-10 rounded-3xl border border-slate-200 bg-slate-50/70 p-6 sm:p-8"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">
+                <Images className="h-3.5 w-3.5" />
+                <span>{t('gallery.collectionsTitle')}</span>
+              </div>
+              <h2
+                id="gallery-collections-heading"
+                className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950"
+              >
+                {t('gallery.collectionsTitle')}
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-slate-700">
+                {t('gallery.collectionsSub')}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {visibleCollections.map((col) => (
+              <PhotoCollectionStackCard
+                key={col.id}
+                collection={col}
+                onOpen={(c) => setLightboxData({ items: c.photos, index: 0 })}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {visibleCollections.length > 0 && (
+        <h2 className="mt-12 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
+          {t('gallery.mediaStreamTitle')}
+        </h2>
+      )}
+
       {/* Category & Event Filter Bar */}
-      <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 sm:p-4 shadow-xs">
+      <div className={`${visibleCollections.length > 0 ? 'mt-4' : 'mt-8'} flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 sm:p-4 shadow-xs`}>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((filter) => {
             const active = activeFilter === filter.id;
@@ -73,7 +124,7 @@ export function GalleryPage() {
                 type="button"
                 onClick={() => {
                   setActiveFilter(filter.id);
-                  setLightboxIndex(null);
+                  setLightboxData(null);
                 }}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   active
@@ -108,7 +159,7 @@ export function GalleryPage() {
               value={selectedEventId}
               onChange={(e) => {
                 setSelectedEventId(e.target.value);
-                setLightboxIndex(null);
+                setLightboxData(null);
               }}
               className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:border-emerald-500 focus:outline-none"
             >
@@ -139,13 +190,13 @@ export function GalleryPage() {
             return (
               <div
                 key={item.id}
-                onClick={() => setLightboxIndex(idx)}
+                onClick={() => setLightboxData({ items: filteredItems, index: idx })}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setLightboxIndex(idx);
+                    setLightboxData({ items: filteredItems, index: idx });
                   }
                 }}
                 className="group relative block w-full break-inside-avoid overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl cursor-pointer shadow-xs"
@@ -183,10 +234,12 @@ export function GalleryPage() {
       )}
 
       <LightboxModal
-        items={filteredItems}
-        activeIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
-        onChangeIndex={setLightboxIndex}
+        items={lightboxData?.items ?? []}
+        activeIndex={lightboxData?.index ?? null}
+        onClose={() => setLightboxData(null)}
+        onChangeIndex={(index) =>
+          setLightboxData((prev) => (prev ? { ...prev, index } : null))
+        }
       />
     </div>
   );

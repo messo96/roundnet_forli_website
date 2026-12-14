@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   Calendar,
+  Images,
   Loader2,
   Lock,
   LogOut,
@@ -13,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { AdminCollectionsTab } from '@/components/admin/AdminCollectionsTab';
 import { AdminEventsTab } from '@/components/admin/AdminEventsTab';
 import { AdminNewsletterTab } from '@/components/admin/AdminNewsletterTab';
 import { AdminETSTab } from '@/components/admin/AdminETSTab';
@@ -42,7 +44,7 @@ function GoogleLogo({ className = 'h-5 w-5' }: { className?: string }) {
   );
 }
 
-type AdminTab = 'events' | 'newsletter' | 'ets';
+type AdminTab = 'events' | 'newsletter' | 'collections' | 'ets';
 
 export function AdminPage() {
   const {
@@ -51,6 +53,7 @@ export function AdminPage() {
     logoutAdmin,
     events,
     posts,
+    collections,
     subscribers,
     storageWarning,
     clearStorageWarning,
@@ -188,17 +191,17 @@ export function AdminPage() {
         </div>
 
         {/* Quick Telemetry */}
-        <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-200/80 pt-5">
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-slate-200/80 pt-5">
           <div className="rounded-2xl bg-white px-3.5 py-3 border border-slate-200 shadow-2xs">
-            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-500">
+            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-600">
               Eventi
             </p>
-            <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-emerald-600">
+            <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-emerald-800">
               {events.length}
             </p>
           </div>
           <div className="rounded-2xl bg-white px-3.5 py-3 border border-slate-200 shadow-2xs">
-            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-500">
+            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-600">
               Post Newsletter
             </p>
             <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-950">
@@ -206,7 +209,15 @@ export function AdminPage() {
             </p>
           </div>
           <div className="rounded-2xl bg-white px-3.5 py-3 border border-slate-200 shadow-2xs">
-            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-500">
+            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-600">
+              Collezioni Foto
+            </p>
+            <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+              {collections.length}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white px-3.5 py-3 border border-slate-200 shadow-2xs">
+            <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-600">
               Iscritti Email
             </p>
             <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-950">
@@ -216,7 +227,7 @@ export function AdminPage() {
         </div>
 
         {/* Mobile-Friendly Tabs Switcher */}
-        <div className="mt-6 grid grid-cols-2 gap-2.5 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs lg:grid-cols-4">
           <button
             type="button"
             onClick={() => setActiveTab('events')}
@@ -255,6 +266,28 @@ export function AdminPage() {
 
           <button
             type="button"
+            onClick={() => setActiveTab('collections')}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 px-3 font-display text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeTab === 'collections'
+                ? 'bg-[#ffe135] text-slate-950 shadow-xs'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
+            }`}
+          >
+            <Images className="h-4 w-4 shrink-0" />
+            <span>Collezioni Foto</span>
+            <span
+              className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[11px] ${
+                activeTab === 'collections'
+                  ? 'bg-slate-950/10 text-slate-950'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {collections.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('ets')}
             className={`flex items-center justify-center gap-2 rounded-xl py-3 px-3 font-display text-xs sm:text-sm font-bold transition-all cursor-pointer ${
               activeTab === 'ets'
@@ -287,7 +320,9 @@ export function AdminPage() {
           ? <AdminEventsTab />
           : activeTab === 'newsletter'
             ? <AdminNewsletterTab />
-            : <AdminETSTab />}
+            : activeTab === 'collections'
+              ? <AdminCollectionsTab />
+              : <AdminETSTab />}
       </div>
 
       <ConfirmModal

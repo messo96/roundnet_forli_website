@@ -170,3 +170,49 @@ export async function processUploadedVideo(file: File): Promise<string> {
     throw new Error('Impossibile salvare il file video nel browser. Prova un clip più leggero o un link YouTube/Vimeo.');
   }
 }
+
+/**
+ * Comprime una foto per le Collezioni in Data URL JPEG/WebP compatto (così funziona
+ * sia in localStorage che su Firestore per tutti i visitatori senza dipendere da IndexedDB locale).
+ */
+export async function processCollectionPhoto(
+  file: File,
+  maxDimension = 1100,
+  quality = 0.78,
+): Promise<string> {
+  if (file.type === 'image/svg+xml') {
+    return processUploadedImage(file, maxDimension, quality);
+  }
+
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Impossibile decodificare immagine'));
+      image.src = bitmapUrl;
+    });
+
+    const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Contesto canvas non disponibile');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let dataUrl = canvas.toDataURL('image/webp', quality);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+    if (dataUrl.length > 380_000) {
+      dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
+}

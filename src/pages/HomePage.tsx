@@ -12,6 +12,7 @@ import { InstagramFeedGrid } from '@/components/InstagramFeedGrid';
 import { ItalyClubsMap } from '@/components/ItalyClubsMap';
 import { LightboxModal } from '@/components/LightboxModal';
 import { NewsletterSignupBox } from '@/components/NewsletterSignupBox';
+import { PhotoCollectionStackCard } from '@/components/PhotoCollectionStackCard';
 import { MediaPlayer, MediaThumbnail } from '@/components/ResolvedMedia';
 import { RichTextRenderer } from '@/components/RichTextRenderer';
 import { WhyPlayInForliSection } from '@/components/WhyPlayInForliSection';
@@ -41,11 +42,17 @@ function InstagramIcon({ className = 'h-5 w-5' }: { className?: string }) {
 
 export function HomePage() {
   const { lang, t } = useLanguage();
-  const { events, posts } = useAppStore();
+  const { events, posts, collections } = useAppStore();
   const [lightboxData, setLightboxData] = useState<{
     items: MediaItem[];
     index: number;
   } | null>(null);
+
+  // Collezioni foto selezionate per la Home
+  const homeCollections = useMemo(
+    () => collections.filter((c) => c.showOnHome && c.photos.length > 0),
+    [collections],
+  );
 
   // Tutti gli eventi in ordine decrescente di data
   const sortedEvents = useMemo(
@@ -207,6 +214,36 @@ export function HomePage() {
                   />
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===== COLLEZIONI FOTO IN EVIDENZA ===== */}
+      {homeCollections.length > 0 && (
+        <section className="py-14 sm:py-20 border-b border-slate-200 bg-slate-50/70">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950">
+                {t('home.collectionsTitle')}
+              </h2>
+              <Link
+                to="/galleria"
+                className="inline-flex items-center gap-2 self-start sm:self-auto text-sm font-bold text-emerald-900 hover:underline"
+              >
+                {t('home.goToGallery')}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              {homeCollections.map((col) => (
+                <PhotoCollectionStackCard
+                  key={col.id}
+                  collection={col}
+                  onOpen={(c) => setLightboxData({ items: c.photos, index: 0 })}
+                />
+              ))}
             </div>
           </div>
         </section>

@@ -1,4 +1,4 @@
-import { EventItem, ETSOrder, ETSProduct, NewsletterPost, Subscriber, TeamShirtListing, TeamShirtProposal } from '@/types';
+import { EventItem, ETSOrder, ETSProduct, MediaItem, NewsletterPost, PhotoCollection, Subscriber, TeamShirtListing, TeamShirtProposal } from '@/types';
 import { initializeApp, getApps } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
 import {
@@ -571,4 +571,105 @@ export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
       createdAt: toIsoString(data.createdAt),
     };
   });
+}
+
+const FIRESTORE_MEDIA_PREFIX = 'fs-media://';
+
+export async function saveCollectionInFirebase(col: PhotoCollection): Promise<void> {
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+
+  const clean = stripUndefined(col);
+  // Se il documento supera ~650 KB (limite Firestore 1 MiB), salva le data-url pesanti
+  // in photoCollectionMedia/{mediaDocId} così anche collezioni con molte foto funzionano sempre.
+  const serializedSize = JSON.stringify(clean).length;
+  let photosToStore: MediaItem[] = clean.photos;
+
+  if (serializedSize > 650_000) {
+    photosToStore = await Promise.all(
+      clean.photos.map(async (photo) => {
+        if (!photo.url.startsWith('data:') || photo.url.length < 35_000) {
+          return photo;
+        }
+        const mediaDocId = `${clean.id}__${photo.id}`;
+        await setDoc(doc(firebase.db, 'photoCollectionMedia', mediaDocId), {
+          collectionId: clean.id,
+          photoId: photo.id,
+          url: photo.url,
+          updatedAt: clean.updatedAt,
+        });
+        return {
+          ...photo,
+          url: `${FIRESTORE_MEDIA_PREFIX}${mediaDocId}`,
+        };
+      }),
+    );
+  }
+
+  await setDoc(doc(firebase.db, 'photoCollections', clean.id), {
+    ...clean,
+    photos: photosToStore,
+  });
+}
+
+export async function deleteCollectionInFirebase(collectionId: string): Promise<void> {
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await deleteDoc(doc(firebase.db, 'photoCollections', collectionId));
+  try {
+    const mediaSnap = await getDocs(
+      query(collection(firebase.db, 'photoCollectionMedia'), where('collectionId', '==', collectionId)),
+    );
+    await Promise.all(mediaSnap.docs.map((d) => deleteDoc(d.ref)));
+  } catch {
+    // pulizia best-effort dei chunk media associati
+  }
+}
+
+export async function loadPublicFirebaseCollections(): Promise<PhotoCollection[]> {
+  const firebase = getFirebase();
+  if (!firebase) return [];
+  const snapshot = await getDocs(collection(firebase.db, 'photoCollections'));
+  const rawCollections = snapshot.docs.map((snap) => {
+    const data = snap.data();
+    return {
+      id: snap.id,
+      title: String(data.title ?? 'Collezione'),
+      photos: Array.isArray(data.photos) ? (data.photos as MediaItem[]) : [],
+      showOnHome: data.showOnHome === true,
+      createdAt: toIsoString(data.createdAt),
+      updatedAt: toIsoString(data.updatedAt),
+    } satisfies PhotoCollection;
+  });
+
+  const needsExternalMedia = rawCollections.some((c) =>
+    c.photos.some((p) => typeof p.url === 'string' && p.url.startsWith(FIRESTORE_MEDIA_PREFIX)),
+  );
+  if (!needsExternalMedia) {
+    return rawCollections.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  const mediaSnap = await getDocs(collection(firebase.db, 'photoCollectionMedia'));
+  const mediaMap = new Map<string, string>();
+  for (const m of mediaSnap.docs) {
+    const d = m.data();
+    if (typeof d.url === 'string') {
+      mediaMap.set(m.id, d.url);
+    }
+  }
+
+  return rawCollections
+    .map((col) => ({
+      ...col,
+      photos: col.photos
+        .map((p) => {
+          if (typeof p.url === 'string' && p.url.startsWith(FIRESTORE_MEDIA_PREFIX)) {
+            const key = p.url.slice(FIRESTORE_MEDIA_PREFIX.length);
+            return { ...p, url: mediaMap.get(key) ?? '' };
+          }
+          return p;
+        })
+        .filter((p) => Boolean(p.url)),
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

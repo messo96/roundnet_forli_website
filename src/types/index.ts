@@ -72,6 +72,15 @@ export interface GalleryDisplayItem extends MediaItem {
   resolvedCategory: EventCategory;
 }
 
+export interface PhotoCollection {
+  id: string;
+  title: string;
+  photos: MediaItem[];
+  showOnHome: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ETSProduct {
   id: string;
   name: string;

@@ -201,6 +201,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /photoCollections/{collectionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /photoCollectionMedia/{mediaId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /subscribers/{subscriberId} {
       allow create: if request.resource.data.keys().hasOnly([
           'id', 'email', 'source', 'subscribedAt'
