@@ -22,5 +22,13 @@
   "/ets": {
     "title": "ETS Forlì a Meldola | Roundnet Forlì",
     "description": "Roundnet Forlì ospita a Meldola una tappa dell’European Tour Series (ETS Forlì) nel giugno 2027. Segui le informazioni e gli aggiornamenti ufficiali."
+  },
+  "/privacy": {
+    "title": "Privacy Policy | Roundnet Forlì",
+    "description": "Informativa sulla privacy di Roundnet Forlì: dati trattati, finalità, diritti degli utenti e contatti del titolare."
+  },
+  "/cookie": {
+    "title": "Cookie Policy | Roundnet Forlì",
+    "description": "Cookie policy di Roundnet Forlì: il sito usa solo strumenti tecnici, nessun cookie di profilazione o pubblicitario."
   }
 }

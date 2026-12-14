@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Mail, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAppStore } from '@/store/AppContext';
@@ -132,7 +133,12 @@ export function NewsletterSignupBox({
                 </p>
               )}
               <p className="text-[11px] text-slate-700 pl-1">
-                Solo comunicazioni sportive di Roundnet Forlì. Disiscrizione in qualsiasi momento.
+                Solo comunicazioni sportive di Roundnet Forlì. Disiscrizione in qualsiasi momento.{' '}
+                Iscrivendoti accetti la{' '}
+                <Link to="/privacy#dati" className="font-bold text-emerald-900 underline underline-offset-2">
+                  Privacy Policy
+                </Link>
+                .
               </p>
             </form>
           )}

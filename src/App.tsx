@@ -9,6 +9,7 @@ import { GalleryPage } from '@/pages/GalleryPage';
 import { HomePage } from '@/pages/HomePage';
 import { NewsletterPage } from '@/pages/NewsletterPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { AppProvider } from '@/store/AppContext';
 import { ETSPage } from '@/pages/ETSPage';
@@ -132,6 +133,8 @@ export function App() {
               <Route path="/newsletter" element={<NewsletterPage />} />
               <Route path="/come-si-gioca" element={<ComeSiGiocaPage />} />
               <Route path="/ets" element={<ETSPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/cookie" element={<PrivacyPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

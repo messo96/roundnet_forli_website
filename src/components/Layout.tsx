@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { CookieBanner } from '@/components/CookieBanner';
+import { openCookieSettings } from '@/utils/cookieConsent';
 import { LANGUAGES, TranslationKey, useLanguage } from '@/i18n/LanguageContext';
 
 const NAV_LINKS: { to: string; key: TranslationKey }[] = [
@@ -368,13 +370,29 @@ export function Layout() {
           </div>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-600">
-            <p>© {new Date().getFullYear()} Roundnet Forlì.</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+              <p>© {new Date().getFullYear()} Roundnet Forlì.</p>
+              <Link to="/privacy" className="font-semibold underline underline-offset-2 hover:text-emerald-900">
+                {t('footer.privacy')}
+              </Link>
+              <Link to="/cookie" className="font-semibold underline underline-offset-2 hover:text-emerald-900">
+                {t('footer.cookie')}
+              </Link>
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="font-semibold underline underline-offset-2 hover:text-emerald-900 cursor-pointer"
+              >
+                {t('footer.cookiePrefs')}
+              </button>
+            </div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-wider">
               Made by Gio
             </p>
           </div>
         </div>
       </footer>
+      <CookieBanner />
     </div>
   );
 }
