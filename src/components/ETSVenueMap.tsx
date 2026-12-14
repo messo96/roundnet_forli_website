@@ -53,7 +53,7 @@ interface MapUiCopy {
 const MAP_COPY: Record<Lang, MapUiCopy> = {
   it: {
     eyebrow: 'Mappa interattiva della location',
-    title: 'Villaggio Torneo · Meldola',
+    title: 'Mappa Torneo · Meldola',
     subtitle:
       'Esplora i campi di gioco, le aree tende, il parcheggio e i servizi presso lo Stadio Comunale “Tonino Pantieri”.',
     openGoogleMaps: 'Apri su Google Maps',
@@ -72,7 +72,7 @@ const MAP_COPY: Record<Lang, MapUiCopy> = {
   },
   en: {
     eyebrow: 'Interactive venue map',
-    title: 'Tournament Village · Meldola',
+    title: 'Tournament Map · Meldola',
     subtitle:
       'Explore playing fields, tent areas, parking, and facilities at the Tonino Pantieri Municipal Stadium.',
     openGoogleMaps: 'Open in Google Maps',
@@ -91,7 +91,7 @@ const MAP_COPY: Record<Lang, MapUiCopy> = {
   },
   fr: {
     eyebrow: 'Carte interactive du site',
-    title: 'Village du Tournoi · Meldola',
+    title: 'Carte du Tournoi · Meldola',
     subtitle:
       'Explore les terrains de jeu, les zones de tentes, le parking et les services au Stade Municipal « Tonino Pantieri ».',
     openGoogleMaps: 'Ouvrir dans Google Maps',
@@ -110,7 +110,7 @@ const MAP_COPY: Record<Lang, MapUiCopy> = {
   },
   de: {
     eyebrow: 'Interaktive Standortkarte',
-    title: 'Turnierdorf · Meldola',
+    title: 'Turnierkarte · Meldola',
     subtitle:
       'Entdecke Spielfelder, Zeltbereiche, Parkplätze und Services am Städtischen Stadion „Tonino Pantieri“.',
     openGoogleMaps: 'In Google Maps öffnen',
@@ -307,19 +307,19 @@ const VENUE_ZONES: VenueZone[] = [
         subtitle: 'Area tende · Sud',
         category: 'Pernottamento',
         description:
-          'Seconda area tende su erba adiacente alla piscina comunale e ai servizi del villaggio torneo.',
+          'Seconda area tende su erba adiacente alla piscina comunale e ai servizi del torneo.',
       },
       en: {
         subtitle: 'Tent area · South',
         category: 'Camping',
         description:
-          'Second grass tent area right next to the municipal swimming pool and tournament village facilities.',
+          'Second grass tent area right next to the municipal swimming pool and tournament facilities.',
       },
       fr: {
         subtitle: 'Zone tentes · Sud',
         category: 'Hébergement',
         description:
-          'Deuxième zone de tentes sur pelouse juste à côté de la piscine municipale et des services du village.',
+          'Deuxième zone de tentes sur pelouse juste à côté de la piscine municipale et des services du tournoi.',
       },
       de: {
         subtitle: 'Zeltbereich · Süd',
@@ -347,25 +347,25 @@ const VENUE_ZONES: VenueZone[] = [
         subtitle: 'Piscina comunale',
         category: 'Servizi & Relax',
         description:
-          'Complesso Piscina Comunale di Meldola direttamente accanto al villaggio ETS per rinfrescarsi tra le partite.',
+          'Complesso Piscina Comunale di Meldola direttamente accanto all’area del torneo ETS per rinfrescarsi tra le partite.',
       },
       en: {
         subtitle: 'Swimming pool complex',
         category: 'Facilities & Relax',
         description:
-          'Meldola municipal swimming pool complex directly beside the ETS village to cool down between matches.',
+          'Meldola municipal swimming pool complex directly beside the ETS tournament venue to cool down between matches.',
       },
       fr: {
         subtitle: 'Complexe aquatique',
         category: 'Services & Détente',
         description:
-          'Piscine municipale de Meldola juste à côté du village ETS pour se rafraîchir entre les matchs.',
+          'Piscine municipale de Meldola juste à côté du site ETS pour se rafraîchir entre les matchs.',
       },
       de: {
         subtitle: 'Schwimmbad',
         category: 'Service & Erholung',
         description:
-          'Städtisches Schwimmbad von Meldola direkt neben dem ETS-Dorf zum Abkühlen zwischen den Spielen.',
+          'Städtisches Schwimmbad von Meldola direkt neben dem ETS-Gelände zum Abkühlen zwischen den Spielen.',
       },
     },
   },
