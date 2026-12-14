@@ -1,5 +1,5 @@
 import { KeyboardEvent, useEffect, useState } from 'react';
-import { Check, Images, Pencil, X } from 'lucide-react';
+import { Check, Film, Images, Pencil, Play, X } from 'lucide-react';
 import { ResolvedImage } from '@/components/ResolvedMedia';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { PhotoCollection } from '@/types';
@@ -13,11 +13,11 @@ interface PhotoCollectionStackCardProps {
 
 /**
  * Trasformazioni per i livelli sottostanti della pila in stile macOS
- * (quando selezioni più foto nel Finder / Desktop Stacks).
- * Indice 0 = foto in cima; indici 1..4 = foto impilate sotto che si aprono a ventaglio all'hover.
+ * (quando selezioni più foto/video nel Finder / Desktop Stacks).
+ * Indice 0 = elemento in cima; indici 1..4 = elementi impilati sotto che si aprono a ventaglio all'hover.
  */
 const STACK_LAYER_CLASSES: string[] = [
-  // Layer 0 (foto principale in cima)
+  // Layer 0 (in cima)
   'z-30 rotate-0 translate-x-0 translate-y-0 shadow-xl shadow-slate-900/18 group-hover/stack:scale-[1.02] group-hover/stack:-translate-y-1',
   // Layer 1 (subito sotto, inclinata a destra)
   'z-20 rotate-[4.5deg] translate-x-2 -translate-y-1 shadow-lg shadow-slate-900/14 group-hover/stack:rotate-[8.5deg] group-hover/stack:translate-x-4 group-hover/stack:-translate-y-2',
@@ -45,7 +45,16 @@ export function PhotoCollectionStackCard({
   }, [collection.title]);
 
   const previewLayers = collection.photos.slice(0, 5);
-  const totalPhotos = collection.photos.length;
+  const totalItems = collection.photos.length;
+  const videoCount = collection.photos.filter((m) => m.type === 'video').length;
+  const photoCount = totalItems - videoCount;
+
+  const countLabel =
+    photoCount > 0 && videoCount > 0
+      ? `${photoCount} ${t('gallery.photosCount')} · ${videoCount} ${t('gallery.videosCount')}`
+      : videoCount > 0
+        ? `${videoCount} ${t('gallery.videosCount')}`
+        : `${photoCount} ${t('gallery.photosCount')}`;
 
   const commitRename = async () => {
     const trimmed = draftTitle.trim();
@@ -80,33 +89,65 @@ export function PhotoCollectionStackCard({
 
   return (
     <div className="group/stack flex flex-col items-center">
-      {/* Pila di foto stile selezione multipla macOS */}
+      {/* Pila di foto e video stile selezione multipla macOS */}
       <button
         type="button"
         onClick={() => onOpen?.(collection)}
-        disabled={totalPhotos === 0 || !onOpen}
-        aria-label={`${collection.title} — ${totalPhotos} ${t('gallery.photosCount')}`}
+        disabled={totalItems === 0 || !onOpen}
+        aria-label={`${collection.title} — ${countLabel}`}
         className="relative w-full max-w-[340px] px-5 pt-5 pb-4 focus:outline-none focus-visible:ring-3 focus-visible:ring-emerald-700 rounded-3xl cursor-pointer disabled:cursor-default"
       >
         <div className="relative aspect-[4/3] w-full">
           {previewLayers.length > 0 ? (
-            // Renderizza dal fondo (indice più alto) verso la foto in cima (indice 0)
-            [...previewLayers].reverse().map((photo, reversedIdx) => {
+            // Renderizza dal fondo (indice più alto) verso l'elemento in cima (indice 0)
+            [...previewLayers].reverse().map((media, reversedIdx) => {
               const stackIndex = previewLayers.length - 1 - reversedIdx;
               const layerTransform =
                 STACK_LAYER_CLASSES[stackIndex] ?? STACK_LAYER_CLASSES[STACK_LAYER_CLASSES.length - 1];
               const isTop = stackIndex === 0;
+              const isVideo = media.type === 'video';
 
               return (
                 <div
-                  key={`${photo.id}-${stackIndex}`}
+                  key={`${media.id}-${stackIndex}`}
                   className={`absolute inset-0 overflow-hidden rounded-2xl border-[4px] sm:border-[5px] border-white bg-slate-200 ring-1 ring-slate-900/10 transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none ${layerTransform}`}
                 >
-                  <ResolvedImage
-                    src={photo.url}
-                    alt={isTop ? (photo.caption || collection.title) : ''}
-                    className="h-full w-full object-cover select-none"
-                  />
+                  {isVideo ? (
+                    media.posterUrl ? (
+                      <ResolvedImage
+                        src={media.posterUrl}
+                        alt={isTop ? (media.caption || collection.title) : ''}
+                        className="h-full w-full object-cover select-none"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-950 to-black text-white p-3">
+                        <Film className="h-8 w-8 text-[#ffe135] mb-1" />
+                        {isTop && (
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/85 truncate max-w-full">
+                            {media.caption || 'Video'}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  ) : (
+                    <ResolvedImage
+                      src={media.url}
+                      alt={isTop ? (media.caption || collection.title) : ''}
+                      className="h-full w-full object-cover select-none"
+                    />
+                  )}
+
+                  {isVideo && isTop && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20"
+                    >
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#ffe135] text-slate-950 shadow-lg">
+                        <Play className="h-5 w-5 fill-current ml-0.5" />
+                      </span>
+                    </span>
+                  )}
+
                   {!isTop && (
                     <div
                       aria-hidden="true"
@@ -119,17 +160,19 @@ export function PhotoCollectionStackCard({
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-100 text-slate-600">
               <Images className="h-8 w-8 mb-1.5 text-slate-500" />
-              <span className="text-xs font-semibold">Nessuna foto</span>
+              <span className="text-xs font-semibold">Nessun media</span>
             </div>
           )}
 
-          {/* Badge contatore foto stile pillola macOS */}
-          {totalPhotos > 0 && (
+          {/* Badge contatore foto/video stile pillola macOS */}
+          {totalItems > 0 && (
             <span className="pointer-events-none absolute -bottom-2 right-2 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-950 px-3 py-1 font-mono text-xs font-bold text-white shadow-lg ring-2 ring-white">
-              <Images className="h-3.5 w-3.5 text-[#ffe135]" />
-              <span>
-                {totalPhotos} {t('gallery.photosCount')}
-              </span>
+              {videoCount > 0 && photoCount === 0 ? (
+                <Film className="h-3.5 w-3.5 text-[#ffe135]" />
+              ) : (
+                <Images className="h-3.5 w-3.5 text-[#ffe135]" />
+              )}
+              <span>{countLabel}</span>
             </span>
           )}
         </div>

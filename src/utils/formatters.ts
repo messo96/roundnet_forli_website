@@ -84,6 +84,16 @@ export function parseVideoSource(url: string): ParsedVideoSource {
   return { kind: 'native', src: trimmed };
 }
 
+export function extractYouTubePoster(url: string): string | undefined {
+  const ytMatch = url
+    .trim()
+    .match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (ytMatch?.[1]) {
+    return `https://i.ytimg.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+  }
+  return undefined;
+}
+
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }

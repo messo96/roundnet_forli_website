@@ -39,7 +39,7 @@ const DICTIONARY = {
     'home.followIg': 'Seguici su Instagram',
     'home.openProfile': 'Apri profilo',
     'home.igSharedPost': 'Post condiviso da',
-    'home.collectionsTitle': 'Collezioni Foto',
+    'home.collectionsTitle': 'Collezioni',
     'home.goToGallery': 'Vai alla galleria',
 
     // Map
@@ -78,9 +78,10 @@ const DICTIONARY = {
     'gallery.subtitle': 'Gli scatti e le clip dai campi di Roundnet Forlì.',
     'gallery.filterVideo': 'Video',
     'gallery.allEvents': 'Tutti gli eventi',
-    'gallery.collectionsTitle': 'Collezioni Foto',
-    'gallery.collectionsSub': 'Clicca su una collezione per sfogliare tutte le foto a schermo intero.',
+    'gallery.collectionsTitle': 'Collezioni',
+    'gallery.collectionsSub': 'Clicca su una collezione per sfogliare foto e video a schermo intero.',
     'gallery.photosCount': 'foto',
+    'gallery.videosCount': 'video',
     'gallery.mediaStreamTitle': 'Foto & Video da Eventi e Newsletter',
 
     // Newsletter page
@@ -154,7 +155,7 @@ const DICTIONARY = {
     'home.followIg': 'Follow us on Instagram',
     'home.openProfile': 'Open profile',
     'home.igSharedPost': 'Post shared by',
-    'home.collectionsTitle': 'Photo Collections',
+    'home.collectionsTitle': 'Collections',
     'home.goToGallery': 'Go to gallery',
 
     'map.title': 'Clubs in Italy',
@@ -189,9 +190,10 @@ const DICTIONARY = {
     'gallery.subtitle': 'Shots and clips from Roundnet Forlì courts.',
     'gallery.filterVideo': 'Videos',
     'gallery.allEvents': 'All events',
-    'gallery.collectionsTitle': 'Photo Collections',
-    'gallery.collectionsSub': 'Click a stacked collection to browse all photos full screen.',
+    'gallery.collectionsTitle': 'Collections',
+    'gallery.collectionsSub': 'Click a stacked collection to browse photos and videos full screen.',
     'gallery.photosCount': 'photos',
+    'gallery.videosCount': 'videos',
     'gallery.mediaStreamTitle': 'Photos & Videos from Events and Newsletter',
 
     'newsletter.badge': 'Editorial Board',
@@ -262,7 +264,7 @@ const DICTIONARY = {
     'home.followIg': 'Suis-nous sur Instagram',
     'home.openProfile': 'Ouvrir le profil',
     'home.igSharedPost': 'Publication partagée par',
-    'home.collectionsTitle': 'Collections Photos',
+    'home.collectionsTitle': 'Collections',
     'home.goToGallery': 'Voir la galerie',
 
     'map.title': 'Clubs en Italie',
@@ -297,9 +299,10 @@ const DICTIONARY = {
     'gallery.subtitle': 'Photos et vidéos des terrains de Roundnet Forlì.',
     'gallery.filterVideo': 'Vidéos',
     'gallery.allEvents': 'Tous les événements',
-    'gallery.collectionsTitle': 'Collections Photos',
-    'gallery.collectionsSub': 'Clique sur une pile pour parcourir toutes les photos en plein écran.',
+    'gallery.collectionsTitle': 'Collections',
+    'gallery.collectionsSub': 'Clique sur une pile pour parcourir photos et vidéos en plein écran.',
     'gallery.photosCount': 'photos',
+    'gallery.videosCount': 'vidéos',
     'gallery.mediaStreamTitle': 'Photos & Vidéos des Événements et Newsletter',
 
     'newsletter.badge': 'Rédaction',
@@ -370,7 +373,7 @@ const DICTIONARY = {
     'home.followIg': 'Folge uns auf Instagram',
     'home.openProfile': 'Profil öffnen',
     'home.igSharedPost': 'Geteilter Beitrag von',
-    'home.collectionsTitle': 'Fotosammlungen',
+    'home.collectionsTitle': 'Sammlungen',
     'home.goToGallery': 'Zur Galerie',
 
     'map.title': 'Clubs in Italien',
@@ -405,9 +408,10 @@ const DICTIONARY = {
     'gallery.subtitle': 'Bilder und Clips von den Feldern in Forlì.',
     'gallery.filterVideo': 'Videos',
     'gallery.allEvents': 'Alle Events',
-    'gallery.collectionsTitle': 'Fotosammlungen',
-    'gallery.collectionsSub': 'Klicke auf einen Stapel, um alle Fotos im Vollbildmodus anzusehen.',
+    'gallery.collectionsTitle': 'Sammlungen',
+    'gallery.collectionsSub': 'Klicke auf einen Stapel, um Fotos und Videos im Vollbildmodus anzusehen.',
     'gallery.photosCount': 'Fotos',
+    'gallery.videosCount': 'Videos',
     'gallery.mediaStreamTitle': 'Fotos & Videos aus Events und Newsletter',
 
     'newsletter.badge': 'Redaktion',

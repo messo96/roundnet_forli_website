@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Edit3,
   Eye,
+  Film,
   Home,
   Images,
   Link as LinkIcon,
@@ -16,11 +17,11 @@ import {
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { LightboxModal } from '@/components/LightboxModal';
 import { PhotoCollectionStackCard } from '@/components/PhotoCollectionStackCard';
-import { ResolvedImage } from '@/components/ResolvedMedia';
+import { MediaThumbnail } from '@/components/ResolvedMedia';
 import { useAppStore } from '@/store/AppContext';
-import { MediaItem, PhotoCollection } from '@/types';
-import { createId } from '@/utils/formatters';
-import { processCollectionPhoto } from '@/utils/mediaStorage';
+import { MediaItem, MediaType, PhotoCollection } from '@/types';
+import { createId, extractYouTubePoster } from '@/utils/formatters';
+import { processCollectionPhoto, processCollectionVideo } from '@/utils/mediaStorage';
 
 interface CollectionFormState {
   title: string;
@@ -43,6 +44,7 @@ export function AdminCollectionsTab() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CollectionFormState>(createEmptyForm);
   const [urlInput, setUrlInput] = useState('');
+  const [urlType, setUrlType] = useState<MediaType>('image');
   const [formError, setFormError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,6 +66,7 @@ export function AdminCollectionsTab() {
     setEditingId(null);
     setForm(createEmptyForm());
     setUrlInput('');
+    setUrlType('image');
     setFormError(null);
   };
 
@@ -79,7 +82,7 @@ export function AdminCollectionsTab() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleMultiPhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleMultiMediaUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
@@ -88,40 +91,68 @@ export function AdminCollectionsTab() {
     try {
       const processed: MediaItem[] = [];
       for (const file of files) {
-        if (!file.type.startsWith('image/')) continue;
-        const dataUrl = await processCollectionPhoto(file, 1100, 0.78);
+        const isImage = file.type.startsWith('image/');
+        const isVideo = file.type.startsWith('video/');
+        if (!isImage && !isVideo) continue;
+
         const defaultCaption = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
-        processed.push({
-          id: createId('cph'),
-          type: 'image',
-          url: dataUrl,
-          caption: defaultCaption,
-          createdAt: new Date().toISOString(),
-        });
+
+        if (isVideo) {
+          const { videoDataUrl, posterDataUrl } = await processCollectionVideo(file);
+          processed.push({
+            id: createId('cvd'),
+            type: 'video',
+            url: videoDataUrl,
+            ...(posterDataUrl ? { posterUrl: posterDataUrl } : {}),
+            caption: defaultCaption,
+            createdAt: new Date().toISOString(),
+          });
+        } else {
+          const dataUrl = await processCollectionPhoto(file, 1100, 0.78);
+          processed.push({
+            id: createId('cph'),
+            type: 'image',
+            url: dataUrl,
+            caption: defaultCaption,
+            createdAt: new Date().toISOString(),
+          });
+        }
       }
       if (processed.length === 0) {
-        setFormError('Seleziona almeno un file immagine valido (JPG, PNG, WEBP).');
+        setFormError('Seleziona almeno un file immagine o video valido (JPG, PNG, WEBP, MP4, MOV).');
       } else {
         setForm((prev) => ({
           ...prev,
           photos: [...prev.photos, ...processed],
         }));
       }
-    } catch {
-      setFormError('Errore durante l’elaborazione delle foto selezionate.');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Errore durante l’elaborazione dei file selezionati.',
+      );
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const handleAddPhotoUrl = () => {
+  const handleAddMediaUrl = () => {
     const trimmed = urlInput.trim();
     if (!trimmed) return;
+
+    const detectedVideo =
+      urlType === 'video' ||
+      /youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|mov)(\?|$)/i.test(trimmed);
+
+    const ytPoster = detectedVideo ? extractYouTubePoster(trimmed) : undefined;
+
     const newItem: MediaItem = {
-      id: createId('cph'),
-      type: 'image',
+      id: createId(detectedVideo ? 'cvd' : 'cph'),
+      type: detectedVideo ? 'video' : 'image',
       url: trimmed,
+      ...(ytPoster ? { posterUrl: ytPoster } : {}),
       caption: '',
       createdAt: new Date().toISOString(),
     };
@@ -150,7 +181,7 @@ export function AdminCollectionsTab() {
     }));
   };
 
-  const handleRemovePhoto = (id: string) => {
+  const handleRemoveMedia = (id: string) => {
     setForm((prev) => ({
       ...prev,
       photos: prev.photos.filter((p) => p.id !== id),
@@ -166,7 +197,7 @@ export function AdminCollectionsTab() {
       return;
     }
     if (form.photos.length === 0) {
-      setFormError('Carica almeno una foto nella collezione.');
+      setFormError('Carica almeno una foto o un video nella collezione.');
       return;
     }
 
@@ -196,7 +227,7 @@ export function AdminCollectionsTab() {
           },
           handleProgress,
         );
-        showToast('Nuova collezione foto creata!');
+        showToast('Nuova collezione creata!');
       }
       resetForm();
     } catch (err) {
@@ -277,10 +308,10 @@ export function AdminCollectionsTab() {
               </span>
               <div>
                 <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-950">
-                  {editingId ? 'Modifica Collezione Foto' : 'Nuova Collezione Foto'}
+                  {editingId ? 'Modifica Collezione' : 'Nuova Collezione Foto & Video'}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Copertina rinominabile con foto impilate.
+                  Copertina rinominabile con foto e video impilati in stile macOS.
                 </p>
               </div>
             </div>
@@ -319,7 +350,7 @@ export function AdminCollectionsTab() {
               type="text"
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-              placeholder="Es. Summer Spike 2026, Allenamenti Buscherini..."
+              placeholder="Es. Nationals 2026, Summer Spike, Allenamenti..."
               className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-950 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none"
             />
           </div>
@@ -352,7 +383,7 @@ export function AdminCollectionsTab() {
           {/* Anteprima Live Pila Stile macOS */}
           <div className="rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 to-slate-100/60 p-4">
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700 text-center mb-1">
-              Anteprima copertina
+              Anteprima copertina stile macOS
             </p>
             <PhotoCollectionStackCard
               collection={livePreviewCollection}
@@ -364,23 +395,23 @@ export function AdminCollectionsTab() {
             />
           </div>
 
-          {/* Caricamento Multiplo Foto + URL */}
+          {/* Caricamento Multiplo Foto & Video + URL */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Foto della collezione ({form.photos.length}) *
+                Foto e Video ({form.photos.length}) *
               </span>
               <span className="text-[11px] text-slate-600">
-                La 1ª foto è quella in cima alla pila
+                Il 1° elemento è in cima alla pila
               </span>
             </div>
 
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               multiple
-              onChange={handleMultiPhotoUpload}
+              onChange={handleMultiMediaUpload}
               className="hidden"
             />
 
@@ -388,70 +419,87 @@ export function AdminCollectionsTab() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 px-4 py-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50 hover:border-emerald-500 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full flex flex-col sm:flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 px-4 py-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50 hover:border-emerald-500 transition-colors cursor-pointer disabled:opacity-60"
             >
               {isUploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Compressione foto in corso...
+                  <span>Elaborazione foto e video in corso...</span>
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4" />
-                  Carica una o più foto dal dispositivo
+                  <Upload className="h-4 w-4 shrink-0" />
+                  <span>Carica foto o video dal dispositivo</span>
+                  <span className="font-mono text-[10px] font-semibold text-emerald-800/80">
+                    (video max 25 MB)
+                  </span>
                 </>
               )}
             </button>
 
-            <div className="flex gap-2">
+            {/* Aggiungi tramite URL (Foto, MP4, YouTube, Vimeo) */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select
+                value={urlType}
+                onChange={(e) => setUrlType(e.target.value as MediaType)}
+                aria-label="Tipo media URL"
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:border-emerald-700 focus:outline-none"
+              >
+                <option value="image">Foto (URL)</option>
+                <option value="video">Video / YouTube</option>
+              </select>
+
               <div className="relative flex-1">
-                <LinkIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <LinkIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="Oppure incolla URL immagine (https://...)"
-                  className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
+                  placeholder="Incolla URL foto, MP4 o YouTube/Vimeo..."
+                  className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none"
                 />
               </div>
+
               <button
                 type="button"
-                onClick={handleAddPhotoUrl}
+                onClick={handleAddMediaUrl}
                 disabled={!urlInput.trim()}
-                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Aggiungi
               </button>
             </div>
 
-            {/* Griglia foto caricate con riordino "Metti in cima" */}
+            {/* Griglia media caricati con riordino "In cima" */}
             {form.photos.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-                {form.photos.map((photo, idx) => (
+                {form.photos.map((media, idx) => (
                   <div
-                    key={photo.id}
-                    className={`group relative overflow-hidden rounded-2xl border bg-slate-50 p-2 transition-all ${idx === 0
-                      ? 'border-emerald-600 ring-2 ring-emerald-600/20'
-                      : 'border-slate-200'
-                      }`}
+                    key={media.id}
+                    className={`group relative overflow-hidden rounded-2xl border bg-slate-50 p-2 transition-all ${
+                      idx === 0
+                        ? 'border-emerald-600 ring-2 ring-emerald-600/20'
+                        : 'border-slate-200'
+                    }`}
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-200">
-                      <ResolvedImage
-                        src={photo.url}
-                        alt={photo.caption || `Foto ${idx + 1}`}
-                        className="h-full w-full object-cover"
+                      <MediaThumbnail
+                        item={media}
+                        className="h-full w-full"
+                        imgClassName="h-full w-full object-cover"
                       />
+
                       {idx === 0 ? (
-                        <span className="absolute top-1.5 left-1.5 rounded-md bg-[#ffe135] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-slate-950 shadow-xs">
+                        <span className="absolute top-1.5 left-1.5 z-10 rounded-md bg-[#ffe135] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-slate-950 shadow-xs">
                           In cima
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleMoveToTop(idx)}
-                          title="Imposta come prima foto in cima alla pila"
-                          className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-900 shadow-sm hover:bg-[#ffe135] cursor-pointer"
+                          title="Imposta come primo elemento in cima alla pila"
+                          className="absolute top-1.5 left-1.5 z-10 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-900 shadow-sm hover:bg-[#ffe135] cursor-pointer"
                         >
                           <ArrowUp className="h-3 w-3" />
                           In cima
@@ -460,22 +508,27 @@ export function AdminCollectionsTab() {
 
                       <button
                         type="button"
-                        onClick={() => handleRemovePhoto(photo.id)}
-                        title="Rimuovi foto"
-                        aria-label="Rimuovi foto"
-                        className="absolute top-1.5 right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-sm hover:bg-rose-700 cursor-pointer"
+                        onClick={() => handleRemoveMedia(media.id)}
+                        title="Rimuovi elemento"
+                        aria-label="Rimuovi elemento"
+                        className="absolute top-1.5 right-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-sm hover:bg-rose-700 cursor-pointer"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
                     </div>
 
-                    <input
-                      type="text"
-                      value={photo.caption ?? ''}
-                      onChange={(e) => handleCaptionChange(photo.id, e.target.value)}
-                      placeholder="Didascalia (opz.)"
-                      className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 focus:border-emerald-700 focus:outline-none"
-                    />
+                    <div className="mt-1.5 flex items-center gap-1">
+                      {media.type === 'video' && (
+                        <Film className="h-3.5 w-3.5 shrink-0 text-emerald-800" />
+                      )}
+                      <input
+                        type="text"
+                        value={media.caption ?? ''}
+                        onChange={(e) => handleCaptionChange(media.id, e.target.value)}
+                        placeholder="Didascalia (opz.)"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 focus:border-emerald-700 focus:outline-none"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -491,13 +544,13 @@ export function AdminCollectionsTab() {
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {saveProgress && saveProgress.total > 0
-                  ? `Salvataggio foto su cloud (${saveProgress.uploaded}/${saveProgress.total})...`
+                  ? `Salvataggio media su cloud (${saveProgress.uploaded}/${saveProgress.total})...`
                   : 'Salvataggio in corso...'}
               </>
             ) : editingId ? (
               'Salva Modifiche Collezione'
             ) : (
-              'Crea Collezione Foto'
+              'Crea Collezione'
             )}
           </button>
         </form>
@@ -519,10 +572,10 @@ export function AdminCollectionsTab() {
             <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
               <Images className="mx-auto h-9 w-9 text-slate-400 mb-2" />
               <p className="font-display text-sm font-bold text-slate-800">
-                Nessuna collezione foto presente
+                Nessuna collezione presente
               </p>
               <p className="mt-1 text-xs text-slate-600">
-                Usa il modulo a sinistra per creare la prima collezione.
+                Usa il modulo a sinistra per creare la prima collezione di foto e video.
               </p>
             </div>
           ) : (
@@ -532,10 +585,11 @@ export function AdminCollectionsTab() {
                 return (
                   <div
                     key={col.id}
-                    className={`flex flex-col justify-between rounded-3xl border bg-white p-4 shadow-xs transition-all ${editingId === col.id
-                      ? 'border-emerald-600 ring-2 ring-emerald-600/15'
-                      : 'border-slate-200'
-                      }`}
+                    className={`flex flex-col justify-between rounded-3xl border bg-white p-4 shadow-xs transition-all ${
+                      editingId === col.id
+                        ? 'border-emerald-600 ring-2 ring-emerald-600/15'
+                        : 'border-slate-200'
+                    }`}
                   >
                     {/* Copertina a pila macOS con rinomina inline diretta */}
                     <PhotoCollectionStackCard
@@ -554,20 +608,22 @@ export function AdminCollectionsTab() {
                         type="button"
                         onClick={() => void handleToggleHome(col)}
                         disabled={isToggling}
-                        className={`w-full inline-flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${col.showOnHome
-                          ? 'bg-emerald-50 text-emerald-900 border border-emerald-300'
-                          : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
-                          }`}
+                        className={`w-full inline-flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                          col.showOnHome
+                            ? 'bg-emerald-50 text-emerald-900 border border-emerald-300'
+                            : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
+                        }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <Home className="h-3.5 w-3.5" />
                           {col.showOnHome ? 'Visibile nella Home' : 'Mostra nella Home'}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${col.showOnHome
-                            ? 'bg-emerald-800 text-white'
-                            : 'bg-slate-200 text-slate-700'
-                            }`}
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${
+                            col.showOnHome
+                              ? 'bg-emerald-800 text-white'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
                         >
                           {isToggling ? '...' : col.showOnHome ? 'ON' : 'OFF'}
                         </span>
@@ -588,7 +644,7 @@ export function AdminCollectionsTab() {
                             onClick={() =>
                               setPreviewLightbox({ items: col.photos, index: 0 })
                             }
-                            title="Sfoglia foto"
+                            title="Sfoglia collezione"
                             aria-label={`Sfoglia ${col.title}`}
                             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
@@ -619,7 +675,7 @@ export function AdminCollectionsTab() {
         title="Eliminare questa collezione?"
         description={
           deleteTarget
-            ? `La collezione "${deleteTarget.title}" (${deleteTarget.photos.length} foto) verrà rimossa definitivamente dalla Galleria e dalla Home.`
+            ? `La collezione "${deleteTarget.title}" (${deleteTarget.photos.length} elementi) verrà rimossa definitivamente dalla Galleria e dalla Home.`
             : ''
         }
         confirmLabel="Elimina collezione"

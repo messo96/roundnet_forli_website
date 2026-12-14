@@ -474,7 +474,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let newCol: PhotoCollection = {
         id: createId('col'),
         title: input.title.trim() || 'Nuova Collezione',
-        photos: input.photos.filter((p) => p.type === 'image'),
+        photos: input.photos.filter((p) => p.type === 'image' || p.type === 'video'),
         showOnHome: input.showOnHome,
         createdAt: now,
         updatedAt: now,
@@ -507,7 +507,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : existing.title,
         photos:
           input.photos !== undefined
-            ? input.photos.filter((p) => p.type === 'image')
+            ? input.photos.filter((p) => p.type === 'image' || p.type === 'video')
             : existing.photos,
         showOnHome:
           input.showOnHome !== undefined ? input.showOnHome : existing.showOnHome,

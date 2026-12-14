@@ -146,7 +146,10 @@ export function MediaThumbnail({
   className = '',
   imgClassName = 'w-full h-full object-cover',
 }: MediaThumbnailProps) {
-  const resolvedUrl = useResolvedMediaUrl(item.url);
+  // Evita di scaricare l'intero video chunked se è già disponibile il fotogramma posterUrl
+  const resolvedUrl = useResolvedMediaUrl(
+    item.type === 'image' || !item.posterUrl ? item.url : undefined,
+  );
   const resolvedPoster = useResolvedMediaUrl(item.posterUrl);
   const parsed = item.type === 'video' ? parseVideoSource(item.url) : null;
 

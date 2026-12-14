@@ -590,16 +590,89 @@ export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
 }
 
 export const FIRESTORE_MEDIA_PREFIX = 'fs-media://';
+export const FIRESTORE_VIDEO_PREFIX = 'fs-video://';
+
+// Multiplo esatto di 4 (524.288 caratteri base64 = 384 KiB binari per chunk, ampiamente sotto 1 MiB di Firestore)
+const VIDEO_CHUNK_BASE64_CHARS = 524_288;
 
 const firestoreMediaCache = new Map<string, string>();
 const firestoreMediaInflight = new Map<string, Promise<string>>();
 
 export function isFirestoreMediaUrl(url?: string): boolean {
-  return Boolean(url && url.startsWith(FIRESTORE_MEDIA_PREFIX));
+  return Boolean(
+    url &&
+      (url.startsWith(FIRESTORE_MEDIA_PREFIX) || url.startsWith(FIRESTORE_VIDEO_PREFIX)),
+  );
+}
+
+function base64ChunkToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(b64);
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
 export async function resolveFirestoreMediaUrl(url: string): Promise<string> {
   if (!isFirestoreMediaUrl(url)) return url;
+
+  if (url.startsWith(FIRESTORE_VIDEO_PREFIX)) {
+    const cachedVideo = firestoreMediaCache.get(url);
+    if (cachedVideo) return cachedVideo;
+
+    const existingVideoPromise = firestoreMediaInflight.get(url);
+    if (existingVideoPromise) return existingVideoPromise;
+
+    const firebase = getFirebase();
+    if (!firebase) return '';
+
+    const spec = url.slice(FIRESTORE_VIDEO_PREFIX.length);
+    const [baseDocId, encodedMime, countStr] = spec.split('|');
+    const mimeType = encodedMime ? decodeURIComponent(encodedMime) : 'video/mp4';
+    const chunkCount = Math.max(1, Number(countStr ?? '1') || 1);
+
+    const videoPromise = (async () => {
+      try {
+        const parts: Uint8Array<ArrayBuffer>[] = new Array(chunkCount);
+        const FETCH_GROUP = 4;
+        for (let start = 0; start < chunkCount; start += FETCH_GROUP) {
+          const indices: number[] = [];
+          for (let k = start; k < Math.min(chunkCount, start + FETCH_GROUP); k += 1) {
+            indices.push(k);
+          }
+          await Promise.all(
+            indices.map(async (cIdx) => {
+              const snap = await getDoc(
+                doc(firebase.db, 'photoCollectionMedia', `${baseDocId}__c${cIdx}`),
+              );
+              const chunkB64 =
+                snap.exists() && typeof snap.data()?.url === 'string'
+                  ? (snap.data().url as string)
+                  : '';
+              if (!chunkB64) {
+                throw new Error(`Chunk video mancante (${cIdx})`);
+              }
+              parts[cIdx] = base64ChunkToBytes(chunkB64);
+            }),
+          );
+        }
+        const blob = new Blob(parts, { type: mimeType });
+        const objectUrl = URL.createObjectURL(blob);
+        firestoreMediaCache.set(url, objectUrl);
+        return objectUrl;
+      } catch {
+        return '';
+      } finally {
+        firestoreMediaInflight.delete(url);
+      }
+    })();
+
+    firestoreMediaInflight.set(url, videoPromise);
+    return videoPromise;
+  }
+
   const mediaDocId = url.slice(FIRESTORE_MEDIA_PREFIX.length);
   const cached = firestoreMediaCache.get(mediaDocId);
   if (cached) return cached;
@@ -660,28 +733,100 @@ export async function saveCollectionInFirebase(
   const serializedSize = JSON.stringify(clean).length;
   const shouldOffloadMedia =
     serializedSize > 500_000 ||
-    clean.photos.some((p) => isFirestoreMediaUrl(p.url));
+    clean.photos.some(
+      (p) =>
+        isFirestoreMediaUrl(p.url) ||
+        isFirestoreMediaUrl(p.posterUrl) ||
+        p.url.startsWith('data:video/'),
+    );
 
-  const pendingUploads: { mediaDocId: string; photoId: string; dataUrl: string }[] = [];
-  const photosToStore: MediaItem[] = clean.photos.map((photo) => {
-    if (isFirestoreMediaUrl(photo.url)) {
-      return photo;
-    }
-    if (shouldOffloadMedia && photo.url.startsWith('data:') && photo.url.length >= 25_000) {
-      const mediaDocId = `${clean.id}__${photo.id}`;
-      if (!firestoreMediaCache.has(mediaDocId)) {
-        pendingUploads.push({ mediaDocId, photoId: photo.id, dataUrl: photo.url });
+  const pendingUploads: {
+    mediaDocId: string;
+    photoId: string;
+    dataUrl: string;
+    cacheKey?: string;
+  }[] = [];
+  const postCommitVideoCache: { refUrl: string; dataUrl: string }[] = [];
+
+  const photosToStore: MediaItem[] = clean.photos.map((item) => {
+    let nextUrl = item.url;
+    let nextPosterUrl = item.posterUrl;
+
+    // 1. Offload eventuale poster frame `data:image/...` per i video
+    if (
+      nextPosterUrl &&
+      !isFirestoreMediaUrl(nextPosterUrl) &&
+      nextPosterUrl.startsWith('data:image/') &&
+      nextPosterUrl.length >= 20_000
+    ) {
+      const posterDocId = `${clean.id}__${item.id}_poster`;
+      if (!firestoreMediaCache.has(posterDocId)) {
+        pendingUploads.push({
+          mediaDocId: posterDocId,
+          photoId: item.id,
+          dataUrl: nextPosterUrl,
+          cacheKey: posterDocId,
+        });
       }
-      return {
-        ...photo,
-        url: `${FIRESTORE_MEDIA_PREFIX}${mediaDocId}`,
-      };
+      nextPosterUrl = `${FIRESTORE_MEDIA_PREFIX}${posterDocId}`;
     }
-    return photo;
+
+    // 2. Offload video caricato da dispositivo (`data:video/...;base64,...`) in chunk da ~512 KB
+    if (!isFirestoreMediaUrl(nextUrl) && nextUrl.startsWith('data:video/')) {
+      const commaIdx = nextUrl.indexOf(',');
+      if (commaIdx > 0) {
+        const header = nextUrl.slice(0, commaIdx);
+        const mimeMatch = header.match(/^data:([^;]+);base64$/i);
+        const mimeType = mimeMatch?.[1] || 'video/mp4';
+        const base64Body = nextUrl.slice(commaIdx + 1);
+        const chunkCount = Math.max(1, Math.ceil(base64Body.length / VIDEO_CHUNK_BASE64_CHARS));
+        const baseDocId = `${clean.id}__${item.id}`;
+        const videoRefUrl = `${FIRESTORE_VIDEO_PREFIX}${baseDocId}|${encodeURIComponent(mimeType)}|${chunkCount}`;
+
+        if (!firestoreMediaCache.has(videoRefUrl)) {
+          for (let c = 0; c < chunkCount; c += 1) {
+            const slice = base64Body.slice(
+              c * VIDEO_CHUNK_BASE64_CHARS,
+              (c + 1) * VIDEO_CHUNK_BASE64_CHARS,
+            );
+            pendingUploads.push({
+              mediaDocId: `${baseDocId}__c${c}`,
+              photoId: item.id,
+              dataUrl: slice,
+            });
+          }
+          postCommitVideoCache.push({ refUrl: videoRefUrl, dataUrl: nextUrl });
+        }
+        nextUrl = videoRefUrl;
+      }
+    } else if (
+      !isFirestoreMediaUrl(nextUrl) &&
+      shouldOffloadMedia &&
+      nextUrl.startsWith('data:') &&
+      nextUrl.length >= 25_000
+    ) {
+      // 3. Offload foto singola `data:image/...`
+      const mediaDocId = `${clean.id}__${item.id}`;
+      if (!firestoreMediaCache.has(mediaDocId)) {
+        pendingUploads.push({
+          mediaDocId,
+          photoId: item.id,
+          dataUrl: nextUrl,
+          cacheKey: mediaDocId,
+        });
+      }
+      nextUrl = `${FIRESTORE_MEDIA_PREFIX}${mediaDocId}`;
+    }
+
+    return {
+      ...item,
+      url: nextUrl,
+      ...(nextPosterUrl !== undefined ? { posterUrl: nextPosterUrl } : {}),
+    };
   });
 
   if (pendingUploads.length > 0) {
-    const MAX_PHOTOS_PER_BATCH = 3;
+    const MAX_ITEMS_PER_BATCH = 3;
     const MAX_BYTES_PER_BATCH = 600_000;
     let uploadedCount = 0;
     onProgress?.(0, pendingUploads.length);
@@ -694,7 +839,7 @@ export async function saveCollectionInFirebase(
 
       while (
         idx < pendingUploads.length &&
-        batchCount < MAX_PHOTOS_PER_BATCH &&
+        batchCount < MAX_ITEMS_PER_BATCH &&
         (batchCount === 0 || batchBytes + pendingUploads[idx].dataUrl.length <= MAX_BYTES_PER_BATCH)
       ) {
         const item = pendingUploads[idx];
@@ -712,10 +857,17 @@ export async function saveCollectionInFirebase(
       await batch.commit();
 
       for (let j = idx - batchCount; j < idx; j += 1) {
-        firestoreMediaCache.set(pendingUploads[j].mediaDocId, pendingUploads[j].dataUrl);
+        const committed = pendingUploads[j];
+        if (committed.cacheKey) {
+          firestoreMediaCache.set(committed.cacheKey, committed.dataUrl);
+        }
       }
       uploadedCount += batchCount;
       onProgress?.(uploadedCount, pendingUploads.length);
+    }
+
+    for (const v of postCommitVideoCache) {
+      firestoreMediaCache.set(v.refUrl, v.dataUrl);
     }
   }
 

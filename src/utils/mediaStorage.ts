@@ -149,6 +149,110 @@ export async function processUploadedImage(
   }
 }
 
+export const MAX_COLLECTION_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
+
+async function extractVideoPosterFrame(
+  file: File,
+  maxDimension = 960,
+  quality = 0.76,
+): Promise<string | undefined> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise<string | undefined>((resolve) => {
+      const video = document.createElement('video');
+      let settled = false;
+      const finish = (result?: string) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        video.removeAttribute('src');
+        video.load();
+        resolve(result);
+      };
+
+      const timer = window.setTimeout(() => finish(undefined), 4000);
+
+      video.preload = 'metadata';
+      video.muted = true;
+      video.playsInline = true;
+
+      const captureFrame = () => {
+        try {
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          if (!vw || !vh) {
+            finish(undefined);
+            return;
+          }
+          const scale = Math.min(1, maxDimension / Math.max(vw, vh));
+          const width = Math.max(1, Math.round(vw * scale));
+          const height = Math.max(1, Math.round(vh * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish(undefined);
+            return;
+          }
+          ctx.drawImage(video, 0, 0, width, height);
+          let poster = canvas.toDataURL('image/webp', quality);
+          if (!poster.startsWith('data:image/webp')) {
+            poster = canvas.toDataURL('image/jpeg', quality);
+          }
+          finish(poster);
+        } catch {
+          finish(undefined);
+        }
+      };
+
+      video.onloadedmetadata = () => {
+        const targetTime = Number.isFinite(video.duration) && video.duration > 0.6 ? 0.4 : 0.05;
+        try {
+          video.currentTime = targetTime;
+        } catch {
+          captureFrame();
+        }
+      };
+
+      video.onseeked = captureFrame;
+      video.onerror = () => finish(undefined);
+      video.src = objectUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Elabora un file video per le Collezioni:
+ * - Verifica il limite di 25 MB per l'upload diretto su Firestore Spark.
+ * - Converte il file in Data URL (che verrà poi suddiviso in blocchi da ~512 KB su Firestore).
+ * - Estrae automaticamente un fotogramma di anteprima (poster) compresso per la pila macOS.
+ */
+export async function processCollectionVideo(
+  file: File,
+): Promise<{ videoDataUrl: string; posterDataUrl?: string }> {
+  if (file.size > MAX_COLLECTION_VIDEO_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      `Il video "${file.name}" pesa ${mb} MB (massimo 25 MB per upload diretto). Comprimi la clip oppure caricala tramite link YouTube/Vimeo.`,
+    );
+  }
+
+  const [videoDataUrl, posterDataUrl] = await Promise.all([
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error(`Errore lettura video "${file.name}"`));
+      reader.readAsDataURL(file);
+    }),
+    extractVideoPosterFrame(file),
+  ]);
+
+  return { videoDataUrl, posterDataUrl };
+}
+
 /**
  * Stores uploaded video files in IndexedDB (or Data URL for tiny clips)
  * so large smartphone clips persist cleanly across reloads without exceeding localStorage.

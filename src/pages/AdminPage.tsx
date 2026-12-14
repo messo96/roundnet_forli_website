@@ -210,7 +210,7 @@ export function AdminPage() {
           </div>
           <div className="rounded-2xl bg-white px-3.5 py-3 border border-slate-200 shadow-2xs">
             <p className="font-mono text-[10px] sm:text-xs font-semibold uppercase text-slate-600">
-              Collezioni Foto
+              Collezioni
             </p>
             <p className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-950">
               {collections.length}
@@ -274,7 +274,7 @@ export function AdminPage() {
             }`}
           >
             <Images className="h-4 w-4 shrink-0" />
-            <span>Collezioni Foto</span>
+            <span>Collezioni</span>
             <span
               className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[11px] ${
                 activeTab === 'collections'
