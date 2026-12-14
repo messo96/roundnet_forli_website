@@ -12,6 +12,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { ETSVenueMap } from '@/components/ETSVenueMap';
 import { ETSOrder, ETSProduct, TeamShirtListing, TeamShirtProposal } from '@/types';
 import { isValidEmail } from '@/utils/formatters';
 import {
@@ -399,8 +400,26 @@ export function ETSPage() {
               </p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
-              <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#67e8f9]" /><div><p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">Location</p><p className="font-bold">Meldola, Italia</p></div></div>
-              <div className="mt-4 border-t border-white/10 pt-4"><p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">Date</p><p className="mt-1 font-bold text-[#ffe135]">Giugno 2027</p></div>
+              <div className="flex items-center gap-3">
+                <MapPin className="h-5 w-5 text-[#67e8f9] shrink-0" />
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">Location</p>
+                  <p className="font-bold">Meldola, Italia</p>
+                  <p className="text-xs text-slate-300">Stadio Comunale &ldquo;Tonino Pantieri&rdquo;</p>
+                </div>
+              </div>
+              <div className="mt-4 border-t border-white/10 pt-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">Date</p>
+                  <p className="mt-1 font-bold text-[#ffe135]">Giugno 2027</p>
+                </div>
+                <a
+                  href="#venue-map"
+                  className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-[#ffe135] hover:text-slate-950 transition"
+                >
+                  Vedi mappa interattiva ↓
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -413,6 +432,8 @@ export function ETSPage() {
             Anteprima offline: le richieste e le proposte saranno attive quando il backend Firebase sarà configurato. Qui non vengono salvati dati personali.
           </p>
         )}
+
+        <ETSVenueMap />
 
         <section className="mt-16" aria-labelledby="club-merch-title">
           <div className="flex items-end justify-between gap-4"><div><p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">Official club selection</p><h2 id="club-merch-title" className="mt-2 font-display text-3xl font-extrabold text-slate-950 sm:text-5xl">Merch ETS del club</h2></div><Package className="hidden h-10 w-10 text-slate-300 sm:block" /></div>
