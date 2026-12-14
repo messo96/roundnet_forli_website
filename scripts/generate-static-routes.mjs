@@ -85,3 +85,14 @@ for (const [route, metadata] of Object.entries(pages)) {
   mkdirSync(routeDirectory, { recursive: true });
   writeFileSync(path.join(routeDirectory, 'index.html'), createRouteHtml(route, metadata));
 }
+
+// Entry statica non indicizzata per /admin così GitHub Pages e server statici
+// rispondono direttamente con HTTP 200 senza passare da un 404 in console.
+const adminDirectory = path.join(distDirectory, 'admin');
+mkdirSync(adminDirectory, { recursive: true });
+let adminHtml = template.replace(
+  /<title>[\s\S]*?<\/title>/,
+  '<title>Area Riservata Admin | Roundnet Forlì</title>',
+);
+adminHtml = replaceMeta(adminHtml, 'name', 'robots', 'noindex,nofollow');
+writeFileSync(path.join(adminDirectory, 'index.html'), adminHtml);

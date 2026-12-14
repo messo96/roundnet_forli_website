@@ -31,6 +31,7 @@ import {
   deletePostInFirebase,
   deleteSubscriberInFirebase,
   saveCollectionInFirebase,
+  updateCollectionMetaInFirebase,
   deleteCollectionInFirebase,
 } from '@/utils/newsletterApi';
 
@@ -102,8 +103,15 @@ interface AppContextValue {
   createPost: (input: NewsletterPostInput) => Promise<NewsletterPost>;
   updatePost: (id: string, input: NewsletterPostInput) => Promise<NewsletterPost | null>;
   deletePost: (id: string) => Promise<void>;
-  createCollection: (input: PhotoCollectionInput) => Promise<PhotoCollection>;
-  updateCollection: (id: string, input: Partial<PhotoCollectionInput>) => Promise<PhotoCollection | null>;
+  createCollection: (
+    input: PhotoCollectionInput,
+    onProgress?: (uploaded: number, total: number) => void,
+  ) => Promise<PhotoCollection>;
+  updateCollection: (
+    id: string,
+    input: Partial<PhotoCollectionInput>,
+    onProgress?: (uploaded: number, total: number) => void,
+  ) => Promise<PhotoCollection | null>;
   deleteCollection: (id: string) => Promise<void>;
   subscribeEmail: (email: string, source?: Subscriber['source']) => Promise<SubscribeResult>;
   removeSubscriber: (id: string) => Promise<void>;
@@ -458,9 +466,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createCollection = useCallback(
-    async (input: PhotoCollectionInput): Promise<PhotoCollection> => {
+    async (
+      input: PhotoCollectionInput,
+      onProgress?: (uploaded: number, total: number) => void,
+    ): Promise<PhotoCollection> => {
       const now = new Date().toISOString();
-      const newCol: PhotoCollection = {
+      let newCol: PhotoCollection = {
         id: createId('col'),
         title: input.title.trim() || 'Nuova Collezione',
         photos: input.photos.filter((p) => p.type === 'image'),
@@ -468,7 +479,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createdAt: now,
         updatedAt: now,
       };
-      if (isNewsletterApiConfigured()) await saveCollectionInFirebase(newCol);
+      if (isNewsletterApiConfigured()) {
+        newCol = await saveCollectionInFirebase(newCol, onProgress);
+      }
       setState((prev) => ({
         ...prev,
         collections: [newCol, ...prev.collections],
@@ -482,10 +495,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (
       id: string,
       input: Partial<PhotoCollectionInput>,
+      onProgress?: (uploaded: number, total: number) => void,
     ): Promise<PhotoCollection | null> => {
       const existing = state.collections.find((c) => c.id === id);
       if (!existing) return null;
-      const updated: PhotoCollection = {
+      let updated: PhotoCollection = {
         ...existing,
         title:
           input.title !== undefined
@@ -499,7 +513,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           input.showOnHome !== undefined ? input.showOnHome : existing.showOnHome,
         updatedAt: new Date().toISOString(),
       };
-      if (isNewsletterApiConfigured()) await saveCollectionInFirebase(updated);
+      if (isNewsletterApiConfigured()) {
+        if (input.photos === undefined) {
+          await updateCollectionMetaInFirebase(id, {
+            title: updated.title,
+            showOnHome: updated.showOnHome,
+            updatedAt: updated.updatedAt,
+          });
+        } else {
+          updated = await saveCollectionInFirebase(updated, onProgress);
+        }
+      }
       setState((prev) => ({
         ...prev,
         collections: prev.collections.map((c) => (c.id === id ? updated : c)),

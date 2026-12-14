@@ -46,6 +46,7 @@ export function AdminCollectionsTab() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState<{ uploaded: number; total: number } | null>(null);
   const [togglingHomeId, setTogglingHomeId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PhotoCollection | null>(null);
@@ -170,20 +171,31 @@ export function AdminCollectionsTab() {
     }
 
     setIsSaving(true);
+    setSaveProgress(null);
+    const handleProgress = (uploaded: number, total: number) => {
+      setSaveProgress({ uploaded, total });
+    };
     try {
       if (editingId) {
-        await updateCollection(editingId, {
-          title: form.title.trim(),
-          showOnHome: form.showOnHome,
-          photos: form.photos,
-        });
+        await updateCollection(
+          editingId,
+          {
+            title: form.title.trim(),
+            showOnHome: form.showOnHome,
+            photos: form.photos,
+          },
+          handleProgress,
+        );
         showToast('Collezione aggiornata con successo!');
       } else {
-        await createCollection({
-          title: form.title.trim(),
-          showOnHome: form.showOnHome,
-          photos: form.photos,
-        });
+        await createCollection(
+          {
+            title: form.title.trim(),
+            showOnHome: form.showOnHome,
+            photos: form.photos,
+          },
+          handleProgress,
+        );
         showToast('Nuova collezione foto creata!');
       }
       resetForm();
@@ -195,6 +207,7 @@ export function AdminCollectionsTab() {
       );
     } finally {
       setIsSaving(false);
+      setSaveProgress(null);
     }
   };
 
@@ -477,7 +490,9 @@ export function AdminCollectionsTab() {
             {isSaving ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Salvataggio in corso...
+                {saveProgress && saveProgress.total > 0
+                  ? `Salvataggio foto su cloud (${saveProgress.uploaded}/${saveProgress.total})...`
+                  : 'Salvataggio in corso...'}
               </>
             ) : editingId ? (
               'Salva Modifiche Collezione'

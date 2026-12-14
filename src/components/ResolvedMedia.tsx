@@ -3,10 +3,11 @@ import { Play } from 'lucide-react';
 import { MediaItem } from '@/types';
 import { parseVideoSource } from '@/utils/formatters';
 import { isIdbMediaUrl, resolveMediaUrl } from '@/utils/mediaStorage';
+import { isFirestoreMediaUrl, resolveFirestoreMediaUrl } from '@/utils/newsletterApi';
 
 export function useResolvedMediaUrl(url?: string): string {
   const [resolved, setResolved] = useState<string>(() =>
-    url && !isIdbMediaUrl(url) ? url : '',
+    url && !isIdbMediaUrl(url) && !isFirestoreMediaUrl(url) ? url : '',
   );
 
   useEffect(() => {
@@ -14,6 +15,14 @@ export function useResolvedMediaUrl(url?: string): string {
     if (!url) {
       setResolved('');
       return;
+    }
+    if (isFirestoreMediaUrl(url)) {
+      resolveFirestoreMediaUrl(url).then((res) => {
+        if (active) setResolved(res);
+      });
+      return () => {
+        active = false;
+      };
     }
     if (!isIdbMediaUrl(url)) {
       setResolved(url);

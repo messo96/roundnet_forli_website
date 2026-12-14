@@ -25,6 +25,16 @@
       "collectionGroup": "teamShirtListings",
       "fieldPath": "photos",
       "indexes": []
+    },
+    {
+      "collectionGroup": "photoCollections",
+      "fieldPath": "photos",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "photoCollectionMedia",
+      "fieldPath": "url",
+      "indexes": []
     }
   ]
 }

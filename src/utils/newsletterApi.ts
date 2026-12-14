@@ -2,17 +2,21 @@ import { EventItem, ETSOrder, ETSProduct, MediaItem, NewsletterPost, PhotoCollec
 import { initializeApp, getApps } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
 import {
+  Firestore,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getFirestore,
+  initializeFirestore,
   orderBy,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 
 export const ALLOWED_ADMIN_EMAIL = 'rdnforli@gmail.com';
@@ -24,14 +28,26 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 
+let cachedDb: Firestore | null = null;
+
 function getFirebase() {
   if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !firebaseConfig.appId) {
     return null;
   }
-  const app = getApps()[0] ?? initializeApp(firebaseConfig);
+  const existingApps = getApps();
+  const app = existingApps[0] ?? initializeApp(firebaseConfig);
+  if (!cachedDb) {
+    try {
+      cachedDb =
+        existingApps.length === 0
+          ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true })
+          : getFirestore(app);
+    } catch {
+      cachedDb = getFirestore(app);
+    }
+  }
   const auth = getAuth(app);
-  const db = getFirestore(app);
-  return { app, auth, db };
+  return { app, auth, db: cachedDb };
 }
 
 function stripUndefined<T>(obj: T): T {
@@ -573,43 +589,143 @@ export async function listAdminETSOrdersApi(): Promise<ETSOrder[]> {
   });
 }
 
-const FIRESTORE_MEDIA_PREFIX = 'fs-media://';
+export const FIRESTORE_MEDIA_PREFIX = 'fs-media://';
 
-export async function saveCollectionInFirebase(col: PhotoCollection): Promise<void> {
+const firestoreMediaCache = new Map<string, string>();
+const firestoreMediaInflight = new Map<string, Promise<string>>();
+
+export function isFirestoreMediaUrl(url?: string): boolean {
+  return Boolean(url && url.startsWith(FIRESTORE_MEDIA_PREFIX));
+}
+
+export async function resolveFirestoreMediaUrl(url: string): Promise<string> {
+  if (!isFirestoreMediaUrl(url)) return url;
+  const mediaDocId = url.slice(FIRESTORE_MEDIA_PREFIX.length);
+  const cached = firestoreMediaCache.get(mediaDocId);
+  if (cached) return cached;
+
+  const existingPromise = firestoreMediaInflight.get(mediaDocId);
+  if (existingPromise) return existingPromise;
+
+  const firebase = getFirebase();
+  if (!firebase) return '';
+
+  const promise = getDoc(doc(firebase.db, 'photoCollectionMedia', mediaDocId))
+    .then((snap) => {
+      const dataUrl = snap.exists() && typeof snap.data()?.url === 'string'
+        ? (snap.data().url as string)
+        : '';
+      if (dataUrl) {
+        firestoreMediaCache.set(mediaDocId, dataUrl);
+      }
+      return dataUrl;
+    })
+    .catch(() => '')
+    .finally(() => {
+      firestoreMediaInflight.delete(mediaDocId);
+    });
+
+  firestoreMediaInflight.set(mediaDocId, promise);
+  return promise;
+}
+
+export async function updateCollectionMetaInFirebase(
+  collectionId: string,
+  meta: { title: string; showOnHome: boolean; updatedAt: string },
+): Promise<void> {
+  const firebase = getFirebase();
+  if (!firebase) throw new Error('Firebase non configurato.');
+  await setDoc(
+    doc(firebase.db, 'photoCollections', collectionId),
+    stripUndefined(meta),
+    { merge: true },
+  );
+}
+
+/**
+ * Salva una collezione foto evitando qualsiasi sovraccarico dello stream WebChannel di Firestore:
+ * - Le foto già salvate (`fs-media://...`) non vengono mai ricaricate.
+ * - Le nuove foto `data:` vengono salvate sequenzialmente a piccoli blocchi (`writeBatch` da max 3 foto / ~550 KB),
+ *   evitando l'errore `RESOURCE_EXHAUSTED` ("Using maximum backoff delay") e gli errori HTTP 400 su `Write/channel`
+ *   anche con collezioni da 50-200+ foto.
+ */
+export async function saveCollectionInFirebase(
+  col: PhotoCollection,
+  onProgress?: (uploaded: number, total: number) => void,
+): Promise<PhotoCollection> {
   const firebase = getFirebase();
   if (!firebase) throw new Error('Firebase non configurato.');
 
   const clean = stripUndefined(col);
-  // Se il documento supera ~650 KB (limite Firestore 1 MiB), salva le data-url pesanti
-  // in photoCollectionMedia/{mediaDocId} così anche collezioni con molte foto funzionano sempre.
   const serializedSize = JSON.stringify(clean).length;
-  let photosToStore: MediaItem[] = clean.photos;
+  const shouldOffloadMedia =
+    serializedSize > 500_000 ||
+    clean.photos.some((p) => isFirestoreMediaUrl(p.url));
 
-  if (serializedSize > 650_000) {
-    photosToStore = await Promise.all(
-      clean.photos.map(async (photo) => {
-        if (!photo.url.startsWith('data:') || photo.url.length < 35_000) {
-          return photo;
-        }
-        const mediaDocId = `${clean.id}__${photo.id}`;
-        await setDoc(doc(firebase.db, 'photoCollectionMedia', mediaDocId), {
+  const pendingUploads: { mediaDocId: string; photoId: string; dataUrl: string }[] = [];
+  const photosToStore: MediaItem[] = clean.photos.map((photo) => {
+    if (isFirestoreMediaUrl(photo.url)) {
+      return photo;
+    }
+    if (shouldOffloadMedia && photo.url.startsWith('data:') && photo.url.length >= 25_000) {
+      const mediaDocId = `${clean.id}__${photo.id}`;
+      if (!firestoreMediaCache.has(mediaDocId)) {
+        pendingUploads.push({ mediaDocId, photoId: photo.id, dataUrl: photo.url });
+      }
+      return {
+        ...photo,
+        url: `${FIRESTORE_MEDIA_PREFIX}${mediaDocId}`,
+      };
+    }
+    return photo;
+  });
+
+  if (pendingUploads.length > 0) {
+    const MAX_PHOTOS_PER_BATCH = 3;
+    const MAX_BYTES_PER_BATCH = 600_000;
+    let uploadedCount = 0;
+    onProgress?.(0, pendingUploads.length);
+
+    let idx = 0;
+    while (idx < pendingUploads.length) {
+      const batch = writeBatch(firebase.db);
+      let batchCount = 0;
+      let batchBytes = 0;
+
+      while (
+        idx < pendingUploads.length &&
+        batchCount < MAX_PHOTOS_PER_BATCH &&
+        (batchCount === 0 || batchBytes + pendingUploads[idx].dataUrl.length <= MAX_BYTES_PER_BATCH)
+      ) {
+        const item = pendingUploads[idx];
+        batch.set(doc(firebase.db, 'photoCollectionMedia', item.mediaDocId), {
           collectionId: clean.id,
-          photoId: photo.id,
-          url: photo.url,
+          photoId: item.photoId,
+          url: item.dataUrl,
           updatedAt: clean.updatedAt,
         });
-        return {
-          ...photo,
-          url: `${FIRESTORE_MEDIA_PREFIX}${mediaDocId}`,
-        };
-      }),
-    );
+        batchBytes += item.dataUrl.length;
+        batchCount += 1;
+        idx += 1;
+      }
+
+      await batch.commit();
+
+      for (let j = idx - batchCount; j < idx; j += 1) {
+        firestoreMediaCache.set(pendingUploads[j].mediaDocId, pendingUploads[j].dataUrl);
+      }
+      uploadedCount += batchCount;
+      onProgress?.(uploadedCount, pendingUploads.length);
+    }
   }
 
-  await setDoc(doc(firebase.db, 'photoCollections', clean.id), {
+  const storedCollection: PhotoCollection = {
     ...clean,
     photos: photosToStore,
-  });
+  };
+
+  await setDoc(doc(firebase.db, 'photoCollections', clean.id), storedCollection);
+  return storedCollection;
 }
 
 export async function deleteCollectionInFirebase(collectionId: string): Promise<void> {
@@ -620,7 +736,16 @@ export async function deleteCollectionInFirebase(collectionId: string): Promise<
     const mediaSnap = await getDocs(
       query(collection(firebase.db, 'photoCollectionMedia'), where('collectionId', '==', collectionId)),
     );
-    await Promise.all(mediaSnap.docs.map((d) => deleteDoc(d.ref)));
+    const docs = mediaSnap.docs;
+    const CHUNK_SIZE = 20;
+    for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(firebase.db);
+      for (const d of docs.slice(i, i + CHUNK_SIZE)) {
+        firestoreMediaCache.delete(d.id);
+        batch.delete(d.ref);
+      }
+      await batch.commit();
+    }
   } catch {
     // pulizia best-effort dei chunk media associati
   }
@@ -630,46 +755,17 @@ export async function loadPublicFirebaseCollections(): Promise<PhotoCollection[]
   const firebase = getFirebase();
   if (!firebase) return [];
   const snapshot = await getDocs(collection(firebase.db, 'photoCollections'));
-  const rawCollections = snapshot.docs.map((snap) => {
-    const data = snap.data();
-    return {
-      id: snap.id,
-      title: String(data.title ?? 'Collezione'),
-      photos: Array.isArray(data.photos) ? (data.photos as MediaItem[]) : [],
-      showOnHome: data.showOnHome === true,
-      createdAt: toIsoString(data.createdAt),
-      updatedAt: toIsoString(data.updatedAt),
-    } satisfies PhotoCollection;
-  });
-
-  const needsExternalMedia = rawCollections.some((c) =>
-    c.photos.some((p) => typeof p.url === 'string' && p.url.startsWith(FIRESTORE_MEDIA_PREFIX)),
-  );
-  if (!needsExternalMedia) {
-    return rawCollections.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }
-
-  const mediaSnap = await getDocs(collection(firebase.db, 'photoCollectionMedia'));
-  const mediaMap = new Map<string, string>();
-  for (const m of mediaSnap.docs) {
-    const d = m.data();
-    if (typeof d.url === 'string') {
-      mediaMap.set(m.id, d.url);
-    }
-  }
-
-  return rawCollections
-    .map((col) => ({
-      ...col,
-      photos: col.photos
-        .map((p) => {
-          if (typeof p.url === 'string' && p.url.startsWith(FIRESTORE_MEDIA_PREFIX)) {
-            const key = p.url.slice(FIRESTORE_MEDIA_PREFIX.length);
-            return { ...p, url: mediaMap.get(key) ?? '' };
-          }
-          return p;
-        })
-        .filter((p) => Boolean(p.url)),
-    }))
+  return snapshot.docs
+    .map((snap) => {
+      const data = snap.data();
+      return {
+        id: snap.id,
+        title: String(data.title ?? 'Collezione'),
+        photos: Array.isArray(data.photos) ? (data.photos as MediaItem[]) : [],
+        showOnHome: data.showOnHome === true,
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      } satisfies PhotoCollection;
+    })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
